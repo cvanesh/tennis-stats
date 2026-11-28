@@ -1,6 +1,6 @@
 // Offline support: serve the app from cache instantly, refresh the cache in the background.
-// Bump CACHE when changing the asset list.
-var CACHE = 'tennis-stats-v1';
+// Bump CACHE (and APP_VERSION in index.html) on every release.
+var CACHE = 'tennis-stats-v2';
 var ASSETS = ['./', './index.html', './icon.png'];
 
 self.addEventListener('install', function (e) {
