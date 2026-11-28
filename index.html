@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tennis Stats">
+<meta name="theme-color" content="#166534">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Tennis Stats</title>
+<style>
+:root{--bg:#f2f5f2;--card:#fff;--ink:#13201a;--muted:#6b7a70;--line:#d6ded8;--brand:#166534;--on:#166534;--edit:#b45309;--warn:#b91c1c}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:var(--brand);color:#fff}
+.bar h1{font-size:20px;margin:0;flex:1}
+.bar .title{flex:1;text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:15px;font-weight:600}
+main{padding:12px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+h2{font-size:17px;margin:0}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:10px}
+input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;-webkit-appearance:none;appearance:none;min-height:44px}
+.muted{color:var(--muted);font-weight:400}
+.primary{display:block;width:100%;background:var(--brand);color:#fff;border:0;border-radius:10px;min-height:48px;font-weight:700;font-size:17px}
+.banner{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px;margin-bottom:12px;font-size:14px}
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button,.small{background:#eef3ef;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:14px;font-weight:600}
+.list{list-style:none;margin:0;padding:0}
+.mitem{display:flex;align-items:stretch;gap:6px;border-top:1px solid var(--line);padding:8px 0}
+.mitem:first-child{border-top:0}
+.mopen{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 2px;display:flex;flex-direction:column;gap:2px}
+.mt{font-weight:700}
+.vs{color:var(--muted);font-weight:400}
+.ms,.mn{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn{font-style:italic}
+.mcount{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:48px;background:#eef3ef;border-radius:8px;line-height:1.1}
+.mcount b{font-size:18px}.mcount small{font-size:11px;color:var(--muted)}
+.mdel{background:none;border:0;color:var(--warn);font-size:18px;padding:0 8px}
+.empty{color:var(--muted);padding:10px 2px;font-size:14px}
+/* Screen 2 */
+.status{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.shots{min-width:84px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.shots small{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.shots.on{background:var(--on);border-color:var(--on);color:#fff}
+.shots.on small{color:rgba(255,255,255,.8)}
+.shots:disabled{opacity:.3}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+.sheet{background:#fff;border-radius:14px;padding:12px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
+.sheet-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sgroup{margin-bottom:8px}
+.sgroup .rlabel{margin-bottom:4px}
+.sgroup .btn{min-height:42px;font-size:16px}
+.sheet-foot{margin-top:6px}
+.sheet-foot button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#eef3ef;font-weight:600}
+.pno{font-size:22px;font-weight:800;white-space:nowrap}
+.pno.editing{color:var(--edit);font-size:17px}
+.score{text-align:right;font-size:14px}
+.score b{font-size:16px}
+.prow{display:flex;gap:6px;margin-bottom:10px}
+.rn{flex:0 0 20px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);font-size:13px}
+.rbody{flex:1;min-width:0}
+.rlabel{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 3px 2px;font-weight:600}
+.g{display:grid;gap:6px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+.span2{grid-column:span 2}
+.btn{min-height:46px;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;overflow:hidden;overflow-wrap:normal;word-break:normal}
+.btn small{font-size:11px;font-weight:700;opacity:.85;margin-top:2px}
+.btn.on{background:var(--on);border-color:var(--on);color:#fff}
+.btn.seg{background:#eef3ef}
+.btn.seg.on{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
+.btn:disabled{opacity:.3}
+.nm{display:flex;gap:6px;align-items:center;font-size:16px}
+.sub{font-size:13px;color:var(--muted);margin:5px 2px 0;display:flex;gap:8px;align-items:center}
+.link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:0;font-size:13px}
+.frow .rbody{background:#fff7ed;border:1px dashed var(--edit);border-radius:10px;padding:6px}
+.actions{position:sticky;bottom:0;z-index:4;background:var(--bg);padding:8px 0 calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid var(--line)}
+.actions .g3{margin-top:6px}
+.actions .g3 button{min-height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;font-size:14px;white-space:nowrap}
+#undoBtn{color:var(--warn)}
+.plist{list-style:none;margin:8px 0 0;padding:0}
+.pitem{width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 2px;display:flex;gap:8px;font-size:13px}
+.pitem.editing{background:#fff7ed}
+.pn{font-weight:800;min-width:34px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 120px);transform:translateX(-50%);background:#13201a;color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+.toast.show{opacity:.92}
+@media (max-width:360px){
+  main{padding:10px}
+  .btn{font-size:12.5px;padding:4px 1px}
+  .pno{font-size:19px}
+  .pno.editing{font-size:15px}
+  .score{font-size:12px}
+  .score b{font-size:14px}
+  .actions .g3 button{font-size:13px}
+  .rn{flex-basis:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- Screen 1: matches -->
+<section id="screen1">
+  <header class="bar"><h1>🎾 Tennis Stats</h1></header>
+  <main>
+    <div id="storageWarn" class="banner hidden"></div>
+    <form id="matchForm" class="card" autocomplete="off">
+      <label>Player 1 name <input id="p1" maxlength="40" required></label>
+      <label>Player 2 name <input id="p2" maxlength="40" required></label>
+      <label>Date <input id="date" type="date" required></label>
+      <label>Location <input id="loc" maxlength="60" placeholder="City, State"></label>
+      <label>Notes <span id="notesCount" class="muted">0/100</span><input id="notes" maxlength="100"></label>
+      <button type="submit" class="primary">Save</button>
+    </form>
+    <section class="card">
+      <div class="head-row">
+        <h2>Matches</h2>
+        <div class="tools">
+          <button type="button" id="exportAll">Export CSV</button>
+          <button type="button" id="backupBtn">Backup</button>
+          <button type="button" id="restoreBtn">Restore</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
+        </div>
+      </div>
+      <ul id="matchList" class="list"></ul>
+    </section>
+  </main>
+</section>
+
+<!-- Screen 2: point entry -->
+<section id="screen2" class="hidden">
+  <header class="bar">
+    <button type="button" id="backBtn">‹ Matches</button>
+    <div class="title" id="matchTitle"></div>
+    <button type="button" id="exportMatch">CSV</button>
+  </header>
+  <main>
+    <div class="card status">
+      <div id="pointLabel" class="pno"></div>
+      <button type="button" id="shotsBtn" class="shots"></button>
+      <div id="scoreLine" class="score"></div>
+    </div>
+    <div id="rows"></div>
+    <div class="actions">
+      <button type="button" id="saveBtn" class="primary">Save</button>
+      <div class="g g3">
+        <button type="button" id="prevBtn">◀ Prev point</button>
+        <button type="button" id="undoBtn">Undo last</button>
+        <button type="button" id="clearBtn">Clear</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Points recorded</h2>
+      <ol id="pointList" class="plist"></ol>
+    </div>
+  </main>
+</section>
+
+<div id="toast" class="toast"></div>
+
+<div id="shotsModal" class="modal hidden">
+  <div class="sheet" role="dialog" aria-label="Rally shots">
+    <div class="sheet-head"><h2>Rally shots 10+</h2><span class="muted">serve + last shot included</span></div>
+    <div id="shotsGrid"></div>
+    <div class="g g2 sheet-foot">
+      <button type="button" id="shotsClear">Clear</button>
+      <button type="button" id="shotsCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'tennisStats.v1';
+  var FAULT_TYPES = ['Net', 'Wide', 'Long'];
+  var RESULT_TYPES = ['Winner', 'FE', 'UFE'];
+  var RESULT_NAMES = { Winner: 'Winner', FE: 'Forced Error', UFE: 'Unforced Error' };
+  // [field, label, [[storedValue, buttonText], ...]]
+  var OPTION_ROWS = [
+    ['shot', 'Shot', [['FH', 'FH'], ['BH', 'BH'], ['Volley', 'Volley'], ['Drop', 'Drop'], ['Overhead', 'Overhd']]],
+    ['spin', 'Spin', [['Flat', 'Flat'], ['Topspin', 'TopSpin'], ['Slice', 'Slice']]],
+    ['depth', 'Depth', [['Short', 'Short'], ['Mid', 'Mid'], ['Deep', 'Deep']]],
+    ['direction', 'Direction', [['Cross Court', 'CCourt'], ['Center', 'Center'], ['Down the Line', 'DTL']]]
+  ];
+  var SERVE_DIRECTIONS = [['Wide', 'Wide'], ['Body', 'Body'], ['T', 'T']];
+  function isServeIn(outcome) { return outcome === 'Ace' || outcome === 'Unreturned'; }
+
+  // Prefer persistent localStorage; fall back to sessionStorage, then memory only.
+  var storeKind = 'memory';
+  var store = (function () {
+    var kinds = ['localStorage', 'sessionStorage'];
+    for (var i = 0; i < kinds.length; i++) {
+      try {
+        var s = window[kinds[i]];
+        s.setItem('__t', '1'); s.removeItem('__t');
+        storeKind = kinds[i];
+        return s;
+      } catch (e) { /* try next */ }
+    }
+    return null;
+  })();
+
+  var db = loadDb();
+  var matchId = null;
+  var form = null;
+  var editIndex = null;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function firstName(s) { return String(s || '').trim().split(/\s+/)[0] || '?'; }
+  function today() {
+    var d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function other(p) { return p === 1 ? 2 : 1; }
+
+  var toastTimer;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1400);
+  }
+
+  function loadDb() {
+    if (store) {
+      try {
+        var d = JSON.parse(store.getItem(KEY));
+        if (d && Array.isArray(d.matches)) { migrate(d); return d; }
+      } catch (e) { /* corrupt -> start fresh */ }
+    }
+    return { matches: [] };
+  }
+  // Direction "Middle" was renamed to "Center" so it can't be confused with Depth "Mid".
+  function migrate(d) {
+    d.matches.forEach(function (m) {
+      (m.points || []).forEach(function (p) { if (p.direction === 'Middle') p.direction = 'Center'; });
+    });
+  }
+  function persist() {
+    if (!store) return;
+    try { store.setItem(KEY, JSON.stringify(db)); }
+    catch (e) { alert('Could not save data: ' + e.message); }
+  }
+  function getMatch(id) {
+    for (var i = 0; i < db.matches.length; i++) if (db.matches[i].id === id) return db.matches[i];
+    return null;
+  }
+  function cur() { return getMatch(matchId); }
+  function pname(m, p) { return p === 1 ? m.p1 : p === 2 ? m.p2 : ''; }
+
+  function servedCounts(points) {
+    var c = { 1: 0, 2: 0 };
+    points.forEach(function (p) { if (p.server) c[p.server]++; });
+    return c;
+  }
+  function faultCount(p) { return (p.fault1 ? 1 : 0) + (p.fault2 ? 1 : 0); }
+  // Every let and every fault is a serve struck; plus the final serve unless it was a double fault.
+  function servesHit(p) {
+    return (p.lets1 || 0) + (p.lets2 || 0) + faultCount(p) + (p.serveOutcome === 'Double Fault' ? 0 : 1);
+  }
+
+  // ---------- Point form ----------
+  function blankForm() {
+    return {
+      server: null, side: 'deuce', lets: [0, 0],
+      fault1: false, fault1Type: '', fault2: false, fault2Type: '',
+      serveOutcome: '', faultTarget: 0,
+      resultPlayer: null, resultType: '', errorType: '', errorOpen: false, rallyShots: 0,
+      shot: '', spin: '', depth: '', direction: ''
+    };
+  }
+  function newForm() {
+    // Prefill: same server, alternate court side. Change server manually at game end.
+    var f = blankForm();
+    var pts = cur().points, last = pts[pts.length - 1];
+    if (last && last.server) {
+      f.server = last.server;
+      f.side = last.side === 'deuce' ? 'ad' : 'deuce';
+    }
+    return f;
+  }
+  function formFromPoint(p) {
+    var f = blankForm();
+    f.server = p.server; f.side = p.side || 'deuce';
+    f.lets = [p.lets1 || 0, p.lets2 || 0];
+    f.fault1 = !!p.fault1; f.fault1Type = p.fault1Type || '';
+    f.fault2 = !!p.fault2; f.fault2Type = p.fault2Type || '';
+    f.serveOutcome = p.serveOutcome || '';
+    f.resultPlayer = p.resultPlayer || null; f.resultType = p.resultType || ''; f.errorType = p.errorType || '';
+    f.rallyShots = p.rallyShots || 0;
+    f.shot = p.shot || ''; f.spin = p.spin || p.serveSpin || ''; f.depth = p.depth || '';
+    f.direction = p.direction || p.serveDirection || '';
+    return f;
+  }
+  // Snapshot of the form when it was loaded, used to detect unsaved changes (UI-only state ignored).
+  var formBaseline = '';
+  function snapshot(f) {
+    var c = {};
+    for (var k in f) if (k !== 'faultTarget' && k !== 'errorOpen') c[k] = f[k];
+    return JSON.stringify(c);
+  }
+  function setForm(f) { form = f; formBaseline = snapshot(f); }
+  function hasChanges() { return !!form && snapshot(form) !== formBaseline; }
+  function clearRally(f) {
+    f.resultPlayer = null; f.resultType = ''; f.errorType = ''; f.errorOpen = false;
+    f.shot = ''; f.spin = ''; f.depth = ''; f.direction = '';
+  }
+  function act(a, v) {
+    var f = form;
+    switch (a) {
+      case 'server':
+        v = +v;
+        if (f.server !== v) { f.server = v; f.side = 'deuce'; }
+        else if (f.side === 'deuce') f.side = 'ad';
+        else { f.server = null; f.side = 'deuce'; }
+        break;
+      case 'let':
+        f.lets[f.fault1 ? 1 : 0]++;
+        break;
+      case 'letReset':
+        f.lets = [0, 0];
+        break;
+      case 'shots':
+        v = +v;
+        f.rallyShots = f.rallyShots === v ? 0 : v;
+        break;
+      case 'shotsMore':
+        openShots();
+        break;
+      case 'fault':
+        if (f.fault1) {
+          // Turning off the 1st-serve fault also removes anything that depends on it.
+          f.fault1 = false; f.fault1Type = '';
+          f.fault2 = false; f.fault2Type = '';
+          f.lets[1] = 0;
+          if (f.serveOutcome === 'Double Fault') f.serveOutcome = '';
+          f.faultTarget = 0;
+        } else {
+          f.fault1 = true;
+          f.faultTarget = 1;
+        }
+        break;
+      case 'df':
+        if (f.serveOutcome !== 'Double Fault') {
+          f.serveOutcome = 'Double Fault';
+          f.fault1 = true; f.fault2 = true;
+          clearRally(f);
+          f.faultTarget = f.fault1Type ? 2 : 1;
+        } else {
+          f.serveOutcome = '';
+          f.fault2 = false; f.fault2Type = '';
+          f.faultTarget = f.faultTarget === 2 ? 0 : f.faultTarget;
+        }
+        break;
+      case 'outcome':
+        if (f.serveOutcome === v) {
+          // Back to a rally: serve directions (Wide/Body/T) don't apply to rally shots.
+          f.serveOutcome = ''; f.direction = '';
+          break;
+        }
+        var wasServeIn = isServeIn(f.serveOutcome);
+        f.serveOutcome = v;
+        f.rallyShots = 0;
+        f.fault2 = false; f.fault2Type = '';
+        if (f.faultTarget === 2) f.faultTarget = 0;
+        if (!wasServeIn) clearRally(f);
+        break;
+      case 'ftype':
+        if (f.faultTarget === 1) {
+          f.fault1Type = v;
+          f.faultTarget = f.fault2 && !f.fault2Type ? 2 : 0;
+        } else if (f.faultTarget === 2) {
+          f.fault2Type = v;
+          f.faultTarget = f.fault1Type ? 0 : 1;
+        }
+        break;
+      case 'fskip':
+        f.faultTarget = 0;
+        break;
+      case 'rp':
+        v = +v;
+        f.resultPlayer = f.resultPlayer === v ? null : v;
+        break;
+      case 'rt':
+        if (f.resultType === v) {
+          f.resultType = ''; f.errorType = ''; f.errorOpen = false;
+        } else if (v === 'Winner') {
+          f.resultType = v; f.errorType = ''; f.errorOpen = false;
+        } else {
+          // Switching FE <-> UFE keeps an already chosen location.
+          var keep = (f.resultType === 'FE' || f.resultType === 'UFE') && f.errorType;
+          f.resultType = v;
+          if (!keep) f.errorType = '';
+          f.errorOpen = !keep;
+        }
+        break;
+      case 'etype':
+        f.errorType = v; f.errorOpen = false;
+        break;
+      case 'eskip':
+        f.errorOpen = false;
+        break;
+      default:
+        if (a.indexOf('opt:') === 0) {
+          var key = a.slice(4);
+          f[key] = f[key] === v ? '' : v;
+        }
+    }
+  }
+
+  // ---------- Rendering: screen 2 ----------
+  function btn(a, v, html, on, cls, disabled) {
+    return '<button type="button" class="btn' + (on ? ' on' : '') + (cls ? ' ' + cls : '') + '" data-a="' + esc(a) +
+      '" data-v="' + esc(v) + '"' + (disabled ? ' disabled' : '') + '>' + html + '</button>';
+  }
+  function row(n, label, inner, cls) {
+    return '<div class="prow' + (cls ? ' ' + cls : '') + '"><div class="rn">' + n + '</div><div class="rbody"><div class="rlabel">' +
+      label + '</div>' + inner + '</div></div>';
+  }
+  function abbr(t) { return t ? t.charAt(0) : '?'; }
+
+  function renderRows() {
+    var f = form, m = cur();
+    var names = { 1: esc(firstName(m.p1)), 2: esc(firstName(m.p2)) };
+    var h = '';
+
+    // Rally shots: 1-10 inline, 10+ opens the popup (11-40)
+    var shotsDis = isServeIn(f.serveOutcome), sh = '';
+    for (var i = 1; i <= 10; i++) sh += btn('shots', i, i, f.rallyShots === i, '', shotsDis);
+    var more = f.rallyShots > 10;
+    sh += btn('shotsMore', '', more ? f.rallyShots : '10+', more, 'span2', shotsDis);
+    h += row('', 'Rally shots · incl. serve &amp; last shot', '<div class="g g6">' + sh + '</div>');
+
+    // 1. Server + side
+    h += row(1, 'Server · side', '<div class="g g2">' + [1, 2].map(function (p) {
+      var side = f.server === p ? (f.side === 'ad' ? 'Ad' : 'Deuce') : '–';
+      return btn('server', p, '<span class="nm">' + names[p] + '</span><small>' + side + '</small>', f.server === p);
+    }).join('') + '</div>');
+
+    // 2. Serve actions
+    var isDF = f.serveOutcome === 'Double Fault';
+    var serveLabel = isDF ? 'Serve · double fault' : 'Serve · ' + (f.fault1 ? '2nd' : '1st') + ' serve';
+    var lets = f.lets[0] + f.lets[1];
+    var serveHtml = '<div class="g g5">' +
+      btn('let', '', 'Let' + (lets ? '<small>' + f.lets[0] + ' / ' + f.lets[1] + '</small>' : ''), false) +
+      btn('fault', '', 'Fault' + (f.fault1 ? '<small>' + abbr(f.fault1Type) + '</small>' : ''), f.fault1) +
+      btn('df', '', 'Dbl Fault' + (f.fault2 ? '<small>' + abbr(f.fault2Type) + '</small>' : ''), isDF) +
+      btn('outcome', 'Ace', 'Ace', f.serveOutcome === 'Ace') +
+      btn('outcome', 'Unreturned', 'Unret.', f.serveOutcome === 'Unreturned') +
+      '</div>';
+    if (lets) {
+      serveHtml += '<div class="sub">Lets — 1st serve: ' + f.lets[0] + ' · 2nd serve: ' + f.lets[1] +
+        ' <button type="button" class="link" data-a="letReset">reset</button></div>';
+    }
+    h += row(2, serveLabel, serveHtml);
+
+    // 3. Fault location (on demand)
+    if (f.faultTarget) {
+      var t = f.faultTarget, curType = t === 1 ? f.fault1Type : f.fault2Type;
+      h += row(3, (t === 1 ? '1st' : '2nd') + ' serve fault — where?', '<div class="g g4">' +
+        FAULT_TYPES.map(function (x) { return btn('ftype', x, x, curType === x); }).join('') +
+        btn('fskip', '', 'Skip', false) + '</div>', 'frow');
+    }
+
+    // 4-8. Rally details. When the serve ended the point, only spin & direction (of the serve) apply.
+    var dis = !!f.serveOutcome;
+    var serveIn = isServeIn(f.serveOutcome);
+    var isErr = f.resultType === 'FE' || f.resultType === 'UFE';
+    h += row(4, 'Result · who hit it', '<div class="g g5">' +
+      btn('rp', 1, names[1], f.resultPlayer === 1, 'seg', dis) +
+      btn('rp', 2, names[2], f.resultPlayer === 2, 'seg', dis) +
+      RESULT_TYPES.map(function (x) {
+        var on = f.resultType === x;
+        var tag = on && x !== 'Winner' ? '<small>' + abbr(f.errorType) + '</small>' : '';
+        return btn('rt', x, x + tag, on, '', dis);
+      }).join('') + '</div>');
+
+    // Error location (on demand, for FE/UFE)
+    if (!dis && isErr && f.errorOpen) {
+      h += row('↳', f.resultType + ' — where?', '<div class="g g4">' +
+        FAULT_TYPES.map(function (x) { return btn('etype', x, x, f.errorType === x); }).join('') +
+        btn('eskip', '', 'Skip', false) + '</div>', 'frow');
+    }
+
+    OPTION_ROWS.forEach(function (def, i) {
+      var key = def[0], label = def[1], opts = def[2], rowDis = dis;
+      if (serveIn && (key === 'spin' || key === 'direction')) {
+        rowDis = false;
+        label = 'Serve ' + label.toLowerCase();
+        if (key === 'direction') opts = SERVE_DIRECTIONS;
+      }
+      h += row(5 + i, label, '<div class="g ' + (opts.length === 5 ? 'g5' : 'g3') + '">' +
+        opts.map(function (o) { return btn('opt:' + key, o[0], o[1], f[key] === o[0], '', rowDis); }).join('') + '</div>');
+    });
+
+    $('rows').innerHTML = h;
+    renderShots();
+
+    $('saveBtn').textContent = editIndex === null ? 'Save' : 'Update point ' + (editIndex + 1);
+  }
+
+  function renderStatus() {
+    var m = cur(), total = m.points.length;
+    var lbl = $('pointLabel');
+    if (editIndex === null) { lbl.textContent = 'Point ' + (total + 1); lbl.classList.remove('editing'); }
+    else { lbl.textContent = 'Editing ' + (editIndex + 1) + ' of ' + total; lbl.classList.add('editing'); }
+
+    var c = servedCounts(m.points);
+    $('scoreLine').innerHTML = '<div><b>' + total + '</b> recorded</div><div class="muted">Served: ' +
+      esc(firstName(m.p1)) + ' ' + c[1] + ' · ' + esc(firstName(m.p2)) + ' ' + c[2] + '</div>';
+    $('clearBtn').textContent = editIndex === null ? 'Clear' : 'Cancel edit';
+  }
+
+  // ---------- Rally shots ----------
+  function renderShots() {
+    var b = $('shotsBtn'), n = form.rallyShots;
+    b.disabled = isServeIn(form.serveOutcome);
+    b.classList.toggle('on', !!n && !b.disabled);
+    b.innerHTML = (n && !b.disabled ? n : '–') + '<small>Shots</small>';
+  }
+  function openShots() {
+    var h = '';
+    for (var g = 1; g < 4; g++) {
+      h += '<div class="sgroup"><div class="rlabel">' + (g * 10 + 1) + '–' + (g * 10 + 10) + '</div><div class="g g5">';
+      for (var i = g * 10 + 1; i <= g * 10 + 10; i++) {
+        h += '<button type="button" class="btn' + (form.rallyShots === i ? ' on' : '') + '" data-shots="' + i + '">' + i + '</button>';
+      }
+      h += '</div></div>';
+    }
+    $('shotsGrid').innerHTML = h;
+    $('shotsModal').classList.remove('hidden');
+  }
+  function closeShots() { $('shotsModal').classList.add('hidden'); }
+  function setShots(n) {
+    form.rallyShots = n;
+    closeShots();
+    renderRows();
+  }
+
+  function summary(p, m) {
+    var parts = [firstName(pname(m, p.server)) + ' serving ' + (p.side === 'ad' ? 'Ad' : 'Deuce')];
+    var lets = [];
+    if (p.lets1) lets.push(p.lets1 + ' on 1st');
+    if (p.lets2) lets.push(p.lets2 + ' on 2nd');
+    if (lets.length) parts.push('Lets: ' + lets.join(', '));
+    if (p.serveOutcome === 'Double Fault') {
+      parts.push('Double fault: 1st ' + (p.fault1Type || '?') + ', 2nd ' + (p.fault2Type || '?'));
+    } else {
+      parts.push(p.fault1 ? '1st serve fault (' + (p.fault1Type || '?') + '), 2nd serve in' : '1st serve in');
+      if (p.serveOutcome) {
+        parts.push(p.serveOutcome);
+        if (p.serveSpin) parts.push('Spin ' + p.serveSpin);
+        if (p.serveDirection) parts.push('Dir ' + p.serveDirection);
+      } else {
+        var r = [p.resultPlayer ? firstName(pname(m, p.resultPlayer)) : '', p.resultType].filter(Boolean).join(' ');
+        if (r && p.errorType) r += ' (' + p.errorType + ')';
+        if (r) parts.push(r);
+        if (p.shot) parts.push('Shot ' + p.shot);
+        if (p.spin) parts.push('Spin ' + p.spin);
+        if (p.depth) parts.push('Depth ' + p.depth);
+        if (p.direction) parts.push('Dir ' + p.direction);
+      }
+    }
+    if (p.rallyShots) parts.push(p.rallyShots + (p.rallyShots === 1 ? ' shot' : ' shots'));
+    return parts.join(' · ');
+  }
+
+  function renderPointList() {
+    var m = cur();
+    var items = [];
+    for (var i = m.points.length - 1; i >= 0; i--) {
+      items.push('<li><button type="button" class="pitem' + (editIndex === i ? ' editing' : '') + '" data-edit="' + i +
+        '"><span class="pn">#' + (i + 1) + '</span><span>' + esc(summary(m.points[i], m)) + '</span></button></li>');
+    }
+    $('pointList').innerHTML = items.length ? items.join('') : '<li class="empty">No points yet.</li>';
+  }
+
+  function renderMatchScreen() {
+    var m = cur();
+    if (!m) return;
+    $('matchTitle').textContent = firstName(m.p1) + ' vs ' + firstName(m.p2);
+    renderStatus();
+    renderRows();
+    renderPointList();
+  }
+
+  // ---------- Point actions ----------
+  function savePoint() {
+    var f = form, m = cur();
+    if (!f.server) { alert('Select the server (row 1).'); return; }
+
+    var rally = !f.serveOutcome;
+    var rec = {
+      server: f.server,
+      side: f.side,
+      serveIn: f.serveOutcome === 'Double Fault' ? '' : (f.fault1 ? '2nd' : '1st'),
+      lets1: f.lets[0], lets2: f.lets[1],
+      fault1: f.fault1, fault1Type: f.fault1Type,
+      fault2: f.fault2, fault2Type: f.fault2Type,
+      serveOutcome: f.serveOutcome,
+      resultPlayer: rally ? f.resultPlayer : null,
+      resultType: rally ? f.resultType : '',
+      errorType: rally && (f.resultType === 'FE' || f.resultType === 'UFE') ? f.errorType : '',
+      rallyShots: isServeIn(f.serveOutcome) ? '' : (f.rallyShots || ''),
+      shot: rally ? f.shot : '', spin: rally ? f.spin : '',
+      depth: rally ? f.depth : '', direction: rally ? f.direction : '',
+      serveSpin: isServeIn(f.serveOutcome) ? f.spin : '',
+      serveDirection: isServeIn(f.serveOutcome) ? f.direction : '',
+      ts: new Date().toISOString()
+    };
+    if (editIndex !== null) {
+      rec.ts = m.points[editIndex].ts || rec.ts;
+      rec.editedAt = new Date().toISOString();
+      m.points[editIndex] = rec;
+      toast('Point ' + (editIndex + 1) + ' updated');
+    } else {
+      m.points.push(rec);
+      toast('Point ' + m.points.length + ' saved');
+    }
+    persist();
+    editIndex = null;
+    setForm(newForm());
+    renderMatchScreen();
+    window.scrollTo(0, 0);
+  }
+
+  function confirmDiscard() {
+    if (!hasChanges()) return true;
+    return confirm(editIndex === null
+      ? 'Discard the unsaved point you are entering?'
+      : 'Discard your changes to point ' + (editIndex + 1) + '?');
+  }
+
+  function loadPoint(i) {
+    setForm(formFromPoint(cur().points[i]));
+    editIndex = i;
+    renderMatchScreen();
+    window.scrollTo(0, 0);
+  }
+
+  function loadPrevious() {
+    var m = cur();
+    if (!m.points.length) { alert('No points recorded yet.'); return; }
+    var idx = editIndex === null ? m.points.length - 1 : editIndex - 1;
+    if (idx < 0) { alert('Already at the first point.'); return; }
+    if (!confirmDiscard()) return;
+    loadPoint(idx);
+  }
+
+  function undoLast() {
+    var m = cur();
+    if (!m.points.length) { alert('Nothing to undo.'); return; }
+    var n = m.points.length;
+    if (!confirm('Remove point ' + n + '?\n\n' + summary(m.points[n - 1], m))) return;
+    m.points.pop();
+    persist();
+    if (editIndex !== null && editIndex >= m.points.length) { editIndex = null; setForm(newForm()); }
+    else if (editIndex === null && !hasChanges()) setForm(newForm());
+    renderMatchScreen();
+    toast('Point ' + n + ' removed');
+  }
+
+  function clearForm() {
+    if (!confirmDiscard()) return;
+    editIndex = null;
+    setForm(newForm());
+    renderMatchScreen();
+  }
+
+  // ---------- CSV / backup ----------
+  var CSV_HEAD = ['Match ID', 'Match Date', 'Location', 'Player 1', 'Player 2', 'Match Notes',
+    'Point #', 'Server', 'Receiver', 'Serve Side', 'Serve In', 'Lets on 1st', 'Lets on 2nd', 'Total Lets',
+    '1st Serve Fault', '1st Fault Type', '2nd Serve Fault', '2nd Fault Type', 'Faults', 'Double Fault',
+    'Serves Hit', 'Serve Outcome', 'Serve Spin', 'Serve Direction',
+    'Result By', 'Result', 'Error Type', 'Rally Shots', 'Shot', 'Spin', 'Depth', 'Direction', 'Recorded At', 'Edited At'];
+
+  function matchCsvRows(m) {
+    var base = [m.id, m.date, m.location, m.p1, m.p2, m.notes];
+    if (!m.points.length) {
+      var pad = [];
+      for (var k = base.length; k < CSV_HEAD.length; k++) pad.push('');
+      return [base.concat(pad)];
+    }
+    return m.points.map(function (p, i) {
+      var isDF = p.serveOutcome === 'Double Fault';
+      return base.concat([
+        i + 1, pname(m, p.server), pname(m, p.server ? other(p.server) : null),
+        p.side === 'ad' ? 'Ad' : 'Deuce', p.serveIn || '',
+        p.lets1 || 0, p.lets2 || 0, (p.lets1 || 0) + (p.lets2 || 0),
+        p.fault1 ? 'Y' : 'N', p.fault1Type || '', p.fault2 ? 'Y' : 'N', p.fault2Type || '',
+        faultCount(p), isDF ? 'Y' : 'N', servesHit(p),
+        p.serveOutcome || 'In Play', p.serveSpin || '', p.serveDirection || '',
+        pname(m, p.resultPlayer), RESULT_NAMES[p.resultType] || '', p.errorType || '', p.rallyShots || '',
+        p.shot || '', p.spin || '', p.depth || '', p.direction || '',
+        p.ts || '', p.editedAt || ''
+      ]);
+    });
+  }
+  function csvCell(v) {
+    v = v == null ? '' : String(v);
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  function toCsv(matches) {
+    var rows = [CSV_HEAD];
+    matches.forEach(function (m) { rows = rows.concat(matchCsvRows(m)); });
+    return '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  }
+  function safeName(s) { return String(s).replace(/[^\w\-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, ''); }
+
+  function saveFile(name, text, mime) {
+    var blob = new Blob([text], { type: mime });
+    var isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    // On iPhone the share sheet offers "Save to Files", which is more reliable than a download link.
+    if (isTouch && navigator.canShare && typeof File === 'function') {
+      try {
+        var file = new File([blob], name, { type: mime });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: name }).catch(function (e) {
+            if (e && e.name !== 'AbortError') downloadBlob(blob, name);
+          });
+          return;
+        }
+      } catch (e) { /* fall through to download */ }
+    }
+    downloadBlob(blob, name);
+  }
+  function downloadBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+
+  function exportAll() {
+    if (!db.matches.length) { alert('No matches to export.'); return; }
+    saveFile('tennis_stats_' + today() + '.csv', toCsv(db.matches), 'text/csv');
+  }
+  function exportMatch() {
+    var m = cur();
+    saveFile(safeName('tennis_' + m.p1 + '_vs_' + m.p2 + '_' + m.date) + '.csv', toCsv([m]), 'text/csv');
+  }
+  function backup() {
+    saveFile('tennis_stats_backup_' + today() + '.json', JSON.stringify(db, null, 1), 'application/json');
+  }
+  function restore(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        if (!data || !Array.isArray(data.matches)) throw new Error('Not a Tennis Stats backup file.');
+        var added = 0, replaced = 0;
+        data.matches.forEach(function (m) {
+          if (!m || !m.id || !Array.isArray(m.points)) return;
+          var existing = getMatch(m.id);
+          if (existing) { db.matches[db.matches.indexOf(existing)] = m; replaced++; }
+          else { db.matches.push(m); added++; }
+        });
+        persist();
+        renderMatches();
+        alert('Restore complete: ' + added + ' added, ' + replaced + ' replaced.');
+      } catch (e) {
+        alert('Restore failed: ' + e.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ---------- Screen 1 ----------
+  function renderMatches() {
+    var list = db.matches.slice().sort(function (a, b) {
+      return (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+    $('matchList').innerHTML = list.length ? list.map(function (m) {
+      return '<li class="mitem"><button type="button" class="mopen" data-open="' + esc(m.id) + '">' +
+        '<span class="mt">' + esc(m.p1) + ' <span class="vs">vs</span> ' + esc(m.p2) + '</span>' +
+        '<span class="ms">' + esc(m.date) + (m.location ? ' · ' + esc(m.location) : '') + '</span>' +
+        (m.notes ? '<span class="mn">' + esc(m.notes) + '</span>' : '') +
+        '</button><span class="mcount"><b>' + m.points.length + '</b><small>points</small></span>' +
+        '<button type="button" class="mdel" data-del="' + esc(m.id) + '" aria-label="Delete match">✕</button></li>';
+    }).join('') : '<li class="empty">No matches yet. Add one above.</li>';
+  }
+
+  function showScreen(n) {
+    $('screen1').classList.toggle('hidden', n !== 1);
+    $('screen2').classList.toggle('hidden', n !== 2);
+  }
+
+  function route() {
+    closeShots();
+    var mm = location.hash.match(/^#m=(.+)$/);
+    var m = mm ? getMatch(decodeURIComponent(mm[1])) : null;
+    if (m) {
+      if (matchId !== m.id) { matchId = m.id; editIndex = null; setForm(newForm()); }
+      showScreen(2);
+      renderMatchScreen();
+    } else {
+      matchId = null; editIndex = null; setForm(null);
+      showScreen(1);
+      renderMatches();
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function init() {
+    $('date').value = today();
+    if (storeKind !== 'localStorage') {
+      var w = $('storageWarn');
+      w.textContent = storeKind === 'sessionStorage'
+        ? 'Data is only kept for this browser session. Use Backup / Export CSV before closing.'
+        : 'This browser blocks storage — data will be lost on close. Use Backup / Export CSV often.';
+      w.classList.remove('hidden');
+    }
+
+    $('notes').addEventListener('input', function () { $('notesCount').textContent = $('notes').value.length + '/100'; });
+    $('matchForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p1 = $('p1').value.trim(), p2 = $('p2').value.trim();
+      if (!p1 || !p2) { alert('Enter both player names.'); return; }
+      db.matches.push({
+        id: uid(), p1: p1, p2: p2,
+        date: $('date').value || today(),
+        location: $('loc').value.trim(),
+        notes: $('notes').value.trim().slice(0, 100),
+        createdAt: new Date().toISOString(),
+        points: []
+      });
+      persist();
+      this.reset();
+      $('date').value = today();
+      $('notesCount').textContent = '0/100';
+      renderMatches();
+      toast('Match saved');
+    });
+    $('matchList').addEventListener('click', function (e) {
+      var del = e.target.closest('[data-del]');
+      if (del) {
+        var m = getMatch(del.dataset.del);
+        if (m && confirm('Delete match ' + m.p1 + ' vs ' + m.p2 + ' (' + m.points.length + ' points)?')) {
+          db.matches.splice(db.matches.indexOf(m), 1);
+          persist();
+          renderMatches();
+        }
+        return;
+      }
+      var op = e.target.closest('[data-open]');
+      if (op) location.hash = 'm=' + encodeURIComponent(op.dataset.open);
+    });
+    $('exportAll').addEventListener('click', exportAll);
+    $('backupBtn').addEventListener('click', backup);
+    $('restoreBtn').addEventListener('click', function () { $('restoreFile').click(); });
+    $('restoreFile').addEventListener('change', function () {
+      if (this.files && this.files[0]) restore(this.files[0]);
+      this.value = '';
+    });
+
+    $('backBtn').addEventListener('click', function () {
+      if (!confirmDiscard()) return;
+      location.hash = '';
+    });
+    $('exportMatch').addEventListener('click', exportMatch);
+    $('rows').addEventListener('click', function (e) {
+      var t = e.target.closest('button[data-a]');
+      if (!t || t.disabled) return;
+      act(t.dataset.a, t.dataset.v);
+      renderRows();
+    });
+    $('saveBtn').addEventListener('click', savePoint);
+    $('prevBtn').addEventListener('click', loadPrevious);
+    $('undoBtn').addEventListener('click', undoLast);
+    $('clearBtn').addEventListener('click', clearForm);
+    $('shotsBtn').addEventListener('click', openShots);
+    $('shotsGrid').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-shots]');
+      if (t) setShots(+t.dataset.shots);
+    });
+    $('shotsClear').addEventListener('click', function () { setShots(0); });
+    $('shotsCancel').addEventListener('click', closeShots);
+    $('shotsModal').addEventListener('click', function (e) { if (e.target === this) closeShots(); });
+    $('pointList').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-edit]');
+      if (!t) return;
+      if (!confirmDiscard()) return;
+      loadPoint(+t.dataset.edit);
+    });
+
+    window.addEventListener('hashchange', route);
+    route();
+
+    // Offline support when served over http(s), e.g. GitHub Pages.
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache unavailable */ });
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
