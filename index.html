@@ -20,12 +20,17 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;-webk
 .bar h1{font-size:18px;margin:0;flex:1}
 .ver{font-size:12px;font-weight:600;opacity:.75;margin-left:4px;vertical-align:middle}
 .bar .title{flex:1;text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .title small{display:block;font-size:12px;font-weight:600;opacity:.85;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
 .bar button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:5px 9px;font-size:14px;font-weight:600}
 main{padding:12px;max-width:720px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 h2{font-size:17px;margin:0}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:10px}
 input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;-webkit-appearance:none;appearance:none;min-height:44px}
+select{display:block;width:100%;margin-top:4px;padding:10px 30px 10px 10px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;color:inherit;min-height:44px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7a70' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+.fgrid label{min-width:0}
+.fhint{font-size:12px;color:var(--muted);margin:-4px 0 10px}
 .muted{color:var(--muted);font-weight:400}
 .primary{display:block;width:100%;background:var(--brand);color:#fff;border:0;border-radius:10px;min-height:48px;font-weight:700;font-size:17px}
 .banner{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px;margin-bottom:12px;font-size:14px}
@@ -40,6 +45,7 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 .vs{color:var(--muted);font-weight:400}
 .ms,.mn{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mn{font-style:italic}
+.ms b{color:var(--ink);font-weight:700}
 .mcount{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:48px;background:#eef3ef;border-radius:8px;line-height:1.1}
 .mcount b{font-size:18px}.mcount small{font-size:11px;color:var(--muted)}
 .mdel{background:none;border:0;color:var(--warn);font-size:18px;padding:0 8px}
@@ -111,15 +117,46 @@ details.tbl .stat{margin-top:6px}
 .sheet-foot button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#eef3ef;font-weight:600}
 .pno{font-size:18px;font-weight:800;white-space:nowrap}
 .pno.editing{color:var(--edit);font-size:14px}
+/* Scored matches: scoreboard | Shots | #n over ⓘ */
+.card.status.scored{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"sb shots pno" "sb shots info";column-gap:8px;row-gap:0;padding:5px 8px}
+.status.scored #scoreboard{grid-area:sb;min-width:0}
+.status.scored #shotsBtn{grid-area:shots}
+.status.scored #pointLabel{grid-area:pno;text-align:center;font-size:15px;line-height:1.2}
+.status.scored #pointLabel.editing{font-size:14px}
+.status.scored #pointLabel.done{font-size:12px;color:var(--muted)}
+.status.scored #infoBtn{grid-area:info}
+.info{border:0;background:none;color:var(--brand);font-size:20px;line-height:1;padding:0;min-height:24px;font-weight:700}
+.sb{border-collapse:collapse;width:100%;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums}
+.sb td{padding:1px 0 1px 6px;text-align:center;white-space:nowrap}
+.sb td.sv{width:9px;padding:0;color:#16a34a;font-size:9px}
+.sb td.sbn{text-align:left;padding-left:2px;max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.sb tr.win td.sbn,.sb td.w{font-weight:800}
+.sb td.l{color:var(--muted)}
+.sb sup{font-size:9px;font-weight:600;margin-left:1px;vertical-align:5px;line-height:0}
+.sb td.sbg{font-weight:800;color:var(--brand);min-width:28px}
+.sb td.wm{padding-left:3px;color:var(--brand);font-size:11px}
+.sbcard .sb{font-size:16px;margin-bottom:4px}
+.sbcard .sb td{padding:3px 0 3px 10px}
+.donebox{text-align:center;padding:18px 12px}
+.donebox b{display:block;font-size:17px;margin-bottom:6px}
+.ilist{list-style:none;margin:0 0 12px;padding:0;font-size:15px}
+.ilist li{padding:7px 2px;border-top:1px solid var(--line)}
+.ilist li:first-child{border-top:0}
+.sheet .rlabel{margin-top:10px}
+.danger{color:var(--warn)!important}
+.stat.gbg td,.stat.gbg th{text-align:left;padding:5px 4px}
+.stat.gbg tr.brk td{font-weight:800}
 .score{text-align:right;font-size:11px;line-height:1.25}
 .score b{font-size:13px}
-.prow{display:flex;gap:6px;margin-bottom:10px}
+.prow{display:flex;gap:6px;margin-bottom:6px}
 .rn{flex:0 0 20px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);font-size:13px}
 .rbody{flex:1;min-width:0}
 .rlabel{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 3px 2px;font-weight:600}
 .g{display:grid;gap:6px}
 .g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
 .span2{grid-column:span 2}
+.g10{grid-template-columns:repeat(10,1fr);gap:4px}
+.shotrow .btn{min-height:38px;padding:2px 0;font-size:14px}
 .btn{min-height:46px;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;overflow:hidden;overflow-wrap:normal;word-break:normal}
 .btn small{font-size:11px;font-weight:700;opacity:.85;margin-top:2px}
 .btn.on{background:var(--on);border-color:var(--on);color:#fff}
@@ -145,6 +182,7 @@ details.tbl .stat{margin-top:6px}
 @media (max-width:360px){
   main{padding:10px}
   .btn{font-size:12.5px;padding:4px 1px}
+  .shotrow .btn{font-size:12.5px;padding:2px 0}
   .pno{font-size:16px}
   .pno.editing{font-size:13px}
   .score{font-size:10.5px}
@@ -168,6 +206,27 @@ details.tbl .stat{margin-top:6px}
       <label>Date <input id="date" type="date" required></label>
       <label>Location <input id="loc" maxlength="60" placeholder="City, State"></label>
       <label>Notes <span id="notesCount" class="muted">0/100</span><input id="notes" maxlength="100"></label>
+      <label>Scoring <select id="fmt">
+        <option value="none">Not scored</option>
+        <option value="mtb" selected>2 sets + 10-pt match tiebreak</option>
+        <option value="bo3">Best of 3</option>
+        <option value="one">1 set</option>
+        <option value="pro8">Pro set to 8</option>
+        <option value="custom">Custom…</option>
+      </select></label>
+      <div id="customBox" class="fgrid hidden">
+        <label>Sets <select id="cSets"><option value="1">1 set</option><option value="3" selected>Best of 3</option><option value="5">Best of 5</option></select></label>
+        <label>Games per set <input id="cGames" type="number" inputmode="numeric" min="1" max="12" value="6"></label>
+        <label>Tiebreak at <input id="cTbAt" type="number" inputmode="numeric" min="1" max="12" value="6"></label>
+        <label>Tiebreak to <input id="cTbTo" type="number" inputmode="numeric" min="3" max="15" value="7"></label>
+        <label>Deciding set <select id="cDec"><option value="set">Full set</option><option value="mtb">Match tiebreak</option></select></label>
+        <label id="cMtbBox" class="hidden">Match tiebreak to <input id="cMtbTo" type="number" inputmode="numeric" min="3" max="21" value="10"></label>
+      </div>
+      <div id="customHint" class="fhint hidden">Tiebreak at 4 = tiebreak at 4-4 (3 = at 3-3). Tiebreaks are won by 2.</div>
+      <div id="scoreBox" class="fgrid">
+        <label>Games <select id="noAd"><option value="0">Ad</option><option value="1">No-ad</option></select></label>
+        <label>First server <select id="firstSrv"><option value="">Pick…</option><option value="1">Player 1</option><option value="2">Player 2</option></select></label>
+      </div>
       <button type="submit" class="primary">Save</button>
     </form>
     <section class="card">
@@ -193,10 +252,12 @@ details.tbl .stat{margin-top:6px}
     <button type="button" id="exportMatch">CSV</button>
   </header>
   <main>
-    <div class="card status">
+    <div class="card status" id="statusCard">
+      <div id="scoreboard" class="hidden"></div>
       <div id="pointLabel" class="pno"></div>
       <button type="button" id="shotsBtn" class="shots"></button>
       <div id="scoreLine" class="score"></div>
+      <button type="button" id="infoBtn" class="info hidden" aria-label="Match info">ⓘ</button>
     </div>
     <div id="rows"></div>
     <div class="actions">
@@ -229,6 +290,10 @@ details.tbl .stat{margin-top:6px}
 
 <div id="toast" class="toast"></div>
 
+<div id="infoModal" class="modal hidden">
+  <div class="sheet" role="dialog" aria-label="Match info" id="infoSheet"></div>
+</div>
+
 <div id="shotsModal" class="modal hidden">
   <div class="sheet" role="dialog" aria-label="Rally shots">
     <div class="sheet-head"><h2>Rally shots 10+</h2><span class="muted">serve + last shot included</span></div>
@@ -246,7 +311,7 @@ details.tbl .stat{margin-top:6px}
 
   var KEY = 'tennisStats.v1';
   // Keep in sync with CACHE in sw.js so phones pick up the new version.
-  var APP_VERSION = 'v5';
+  var APP_VERSION = 'v6';
   var FAULT_TYPES = ['Net', 'Wide', 'Long'];
   var RESULT_TYPES = ['Winner', 'FE', 'UFE'];
   var RESULT_NAMES = { Winner: 'Winner', FE: 'Forced Error', UFE: 'Unforced Error' };
@@ -294,6 +359,7 @@ details.tbl .stat{margin-top:6px}
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function other(p) { return p === 1 ? 2 : 1; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
   var toastTimer;
   function toast(msg) {
@@ -342,6 +408,156 @@ details.tbl .stat{margin-top:6px}
     return (p.lets1 || 0) + (p.lets2 || 0) + faultCount(p) + (p.serveOutcome === 'Double Fault' ? 0 : 1);
   }
 
+  // ---------- Scoring (v6) ----------
+  // A match without `scoring` is unscored and works exactly as in v5. The score is never stored:
+  // scoreOf() replays the points, so edits and undo always stay consistent.
+  var FORMATS = {
+    mtb: ['2 sets + match tiebreak', { sets: 3, gamesPerSet: 6, tiebreakAt: 6, tiebreakTo: 7, matchTiebreak: true, matchTiebreakTo: 10 }],
+    bo3: ['Best of 3', { sets: 3, gamesPerSet: 6, tiebreakAt: 6, tiebreakTo: 7, matchTiebreak: false, matchTiebreakTo: 10 }],
+    one: ['1 set', { sets: 1, gamesPerSet: 6, tiebreakAt: 6, tiebreakTo: 7, matchTiebreak: false, matchTiebreakTo: 10 }],
+    pro8: ['Pro set to 8', { sets: 1, gamesPerSet: 8, tiebreakAt: 8, tiebreakTo: 7, matchTiebreak: false, matchTiebreakTo: 10 }]
+  };
+  var END_REASONS = ['Retired', 'Time', 'Defaulted', 'Weather', 'Other'];
+  function formatName(r) {
+    var name = FORMATS[r.format] ? FORMATS[r.format][0] : 'Custom: ' + (r.sets === 1 ? '1 set' : 'best of ' + r.sets) +
+      ' to ' + r.gamesPerSet + ' games, tiebreak at ' + r.tiebreakAt + '-' + r.tiebreakAt + ' to ' + r.tiebreakTo +
+      (r.matchTiebreak ? ', deciding match tiebreak to ' + r.matchTiebreakTo : '');
+    return name + ' · ' + (r.noAd ? 'No-ad' : 'Ad');
+  }
+  // Same rules as analyze(): Ace / Unreturned → server, Double fault → returner, rally → marked result.
+  function pointWinner(p) {
+    var srv = p.server;
+    if (srv && isServeIn(p.serveOutcome)) return srv;
+    if (srv && p.serveOutcome === 'Double Fault') return other(srv);
+    if (p.resultPlayer && p.resultType) return p.resultType === 'Winner' ? p.resultPlayer : other(p.resultPlayer);
+    return null;
+  }
+  function gamePts(a, b, noAd) {
+    if (a >= 3 && b >= 3 && !noAd) return a > b ? 'Ad' : '40';
+    return ['0', '15', '30', '40'][Math.min(a, 3)];
+  }
+  // Score before the next point, as text (Player 1 first).
+  function scoreParts(s, r) {
+    if (s.winner) return { sets: s.setWins[1] + '-' + s.setWins[2], games: '', points: '' };
+    return {
+      sets: s.setWins[1] + '-' + s.setWins[2],
+      games: s.mtb ? '' : s.g[1] + '-' + s.g[2],
+      points: s.tb ? s.p[1] + '-' + s.p[2] : gamePts(s.p[1], s.p[2], r.noAd) + '-' + gamePts(s.p[2], s.p[1], r.noAd)
+    };
+  }
+  // Replays points[0..upto-1] (pts overrides m.points). Server rotation follows the server saved on each
+  // point, so a manual change in row 1 re-syncs the rotation from there on.
+  function scoreOf(m, upto, pts) {
+    var r = m.scoring;
+    if (!r) return null;
+    pts = pts || m.points;
+    var n = upto == null ? pts.length : Math.min(upto, pts.length), need = Math.ceil(r.sets / 2);
+    var s = {
+      sets: [], setWins: { 1: 0, 2: 0 }, g: { 1: 0, 2: 0 }, p: { 1: 0, 2: 0 },
+      tb: false, mtb: r.matchTiebreak && need === 1, winner: null, overAt: null,
+      games: [], ends: {}, pre: [],
+      bp: { 1: { ch: 0, won: 0 }, 2: { ch: 0, won: 0 } }, tbPts: { 1: 0, 2: 0 },
+      next: { server: r.firstServer, side: 'deuce', deciding: false }
+    };
+    s.tb = s.mtb;
+    var gServer = null, gStart = 0;
+    for (var i = 0; i < n; i++) {
+      var p = pts[i];
+      s.pre.push(scoreParts(s, r));
+      if (s.winner) continue;
+      var srv = p.server || s.next.server, w = pointWinner(p);
+      if (!w) { s.next = { server: srv, side: p.side || s.next.side, deciding: s.next.deciding }; continue; }
+      if (s.p[1] + s.p[2] === 0) { gServer = srv; gStart = i; }
+      var o = other(w), rcv = other(srv);
+      if (s.tb) s.tbPts[w]++;
+      else if (s.p[rcv] >= 3 && (r.noAd || s.p[rcv] > s.p[srv])) { s.bp[rcv].ch++; if (w === rcv) s.bp[rcv].won++; }
+      s.p[w]++;
+      var target = s.tb ? (s.mtb ? r.matchTiebreakTo : r.tiebreakTo) : 4;
+      if (!(s.p[w] >= target && (s.p[w] - s.p[o] >= 2 || (!s.tb && r.noAd)))) {
+        var k = s.p[1] + s.p[2];
+        s.next = s.tb
+          ? { server: k % 2 ? rcv : srv, side: k % 2 ? 'ad' : 'deuce', deciding: false }
+          : { server: srv, side: k % 2 ? 'ad' : 'deuce', deciding: !!r.noAd && s.p[1] === 3 && s.p[2] === 3 };
+        continue;
+      }
+      // Game (or tiebreak) won.
+      var tbGame = s.tb, mtbGame = s.mtb, end = 'game';
+      if (mtbGame) { s.g = { 1: 0, 2: 0 }; s.g[w] = 1; } else s.g[w]++;
+      s.games.push({ set: s.sets.length + 1, server: gServer, winner: w, tb: tbGame, mtb: mtbGame, start: gStart, end: i,
+        g: { 1: s.g[1], 2: s.g[2] }, pts: { 1: s.p[1], 2: s.p[2] } });
+      var setOver = tbGame || (s.g[w] >= r.gamesPerSet && s.g[w] - s.g[o] >= 2);
+      if (setOver) {
+        s.sets.push({ g: { 1: s.g[1], 2: s.g[2] }, tb: tbGame ? { 1: s.p[1], 2: s.p[2] } : null, mtb: mtbGame, winner: w });
+        s.setWins[w]++; s.g = { 1: 0, 2: 0 }; end = 'set';
+        if (s.setWins[w] >= need) { s.winner = w; s.overAt = i; end = 'match'; }
+      }
+      s.ends[i] = end;
+      s.p = { 1: 0, 2: 0 }; s.tb = false; s.mtb = false;
+      if (!s.winner) {
+        if (setOver && r.matchTiebreak && s.setWins[1] === need - 1 && s.setWins[2] === need - 1) s.tb = s.mtb = true;
+        else if (!setOver && s.g[1] === r.tiebreakAt && s.g[2] === r.tiebreakAt) s.tb = true;
+      }
+      // After a tiebreak, the player who received first in it serves next.
+      s.next = { server: tbGame ? other(gServer) : other(srv), side: 'deuce', deciding: false };
+    }
+    s.now = scoreParts(s, r);
+    return s;
+  }
+  function isFinished(m, sc) { return !!(m.scoring && (m.ended || (sc || scoreOf(m)).winner)); }
+  function matchWinner(m, sc) { return sc.winner || (m.ended && m.ended.winner) || null; }
+  // "6-4 3-6 [10-7]", tiebreak sets as "7-6(5)" (loser's tiebreak points), Player 1 first.
+  function scoreText(sc) {
+    var parts = sc.sets.map(function (st) {
+      if (st.mtb) return '[' + st.tb[1] + '-' + st.tb[2] + ']';
+      return st.g[1] + '-' + st.g[2] + (st.tb ? '(' + Math.min(st.tb[1], st.tb[2]) + ')' : '');
+    });
+    if (!sc.winner) {
+      if (sc.mtb) { if (sc.p[1] + sc.p[2]) parts.push('[' + sc.p[1] + '-' + sc.p[2] + ']'); }
+      else if (sc.g[1] + sc.g[2] || sc.p[1] + sc.p[2]) parts.push(sc.g[1] + '-' + sc.g[2]);
+    }
+    return parts.join(' ');
+  }
+  function matchStatus(m, sc) {
+    if (m.ended) return m.ended.reason;
+    if (sc.winner) return '';
+    return m.points.length ? 'in progress' : '';
+  }
+  // Google-style scoreboard: one line per player (sets, current set, current game points).
+  // live = still being played (shows the current set and game); server = player marked as serving.
+  function scoreboardHtml(m, sc, live, server) {
+    var win = live ? null : matchWinner(m, sc);
+    var curSet = !sc.winner && !sc.mtb && (live || sc.g[1] + sc.g[2] > 0 || !sc.sets.length);
+    var pts = !sc.winner && (live || sc.p[1] + sc.p[2] > 0);
+    return '<table class="sb"><tbody>' + [1, 2].map(function (p) {
+      var o = other(p), h = '<tr' + (win === p ? ' class="win"' : '') + '><td class="sv">' + (live && server === p ? '●' : '') +
+        '</td><td class="sbn">' + esc(firstName(pname(m, p))) + '</td>';
+      sc.sets.forEach(function (st) {
+        var v = st.mtb ? (st.winner === p ? 1 : 0) : st.g[p];
+        h += '<td class="' + (st.winner === p ? 'w' : 'l') + '">' + v + (st.tb ? '<sup>' + st.tb[p] + '</sup>' : '') + '</td>';
+      });
+      if (curSet) h += '<td class="w">' + sc.g[p] + '</td>';
+      if (pts) h += '<td class="sbg">' + (sc.tb ? sc.p[p] : gamePts(sc.p[p], sc.p[o], m.scoring.noAd)) + '</td>';
+      if (win) h += '<td class="wm">' + (win === p ? '◀' : '') + '</td>';
+      return h + '</tr>';
+    }).join('') + '</tbody></table>';
+  }
+  // When an older point's winner, server or side changes, later points' server and side are derived again
+  // from the score. Returns the new points list and the indexes that changed.
+  function resyncFrom(m, pts, from) {
+    var out = pts.slice(), changed = [];
+    for (var j = from + 1; j < out.length; j++) {
+      var sc = scoreOf(m, j, out);
+      if (sc.winner) break;
+      var nx = sc.next, side = nx.deciding && out[j].side ? out[j].side : nx.side;
+      if (out[j].server !== nx.server || out[j].side !== side) {
+        out[j] = JSON.parse(JSON.stringify(out[j]));
+        out[j].server = nx.server; out[j].side = side;
+        changed.push(j);
+      }
+    }
+    return { pts: out, changed: changed };
+  }
+
   // ---------- Point form ----------
   function isErrorType(t) { return t === 'FE' || t === 'UFE'; }
   // Shot count saved for points the serve ended (serve = shot 1); null for rally points.
@@ -377,9 +593,15 @@ details.tbl .stat{margin-top:6px}
     };
   }
   function newForm() {
-    // Prefill: same server, alternate court side. Change server manually at game end.
-    var f = blankForm();
-    var pts = cur().points, last = pts[pts.length - 1];
+    var f = blankForm(), m = cur();
+    // Scored match: server and side come from the score.
+    if (m.scoring) {
+      var nx = scoreOf(m).next;
+      f.server = nx.server; f.side = nx.side;
+      return f;
+    }
+    // Unscored: same server, alternate court side. Change server manually at game end.
+    var pts = m.points, last = pts[pts.length - 1];
     if (last && last.server) {
       f.server = last.server;
       f.side = last.side === 'deuce' ? 'ad' : 'deuce';
@@ -549,21 +771,37 @@ details.tbl .stat{margin-top:6px}
     var h = '';
     var stale = staleValues(f);
 
-    // Rally shots: 1-10 inline, 10+ opens the popup (11-40). Collapsed once a count is picked
+    // A finished match takes no new points (older points can still be edited).
+    var blocked = editIndex === null && isFinished(m);
+    $('saveBtn').classList.toggle('hidden', blocked);
+    if (blocked) {
+      var sc = scoreOf(m), w = matchWinner(m, sc);
+      $('rows').innerHTML = '<div class="card donebox"><b>' + (m.ended ? 'Match ended · ' + esc(m.ended.reason) : 'Match complete') + '</b>' +
+        (w ? esc(firstName(pname(m, w))) + ' won' : 'No winner') + (scoreText(sc) ? ' · ' + esc(scoreText(sc)) : '') +
+        '<p class="note">No more points can be added. ' + (m.ended ? 'Tap ⓘ to reopen the match, or edit' : 'Undo or edit') +
+        ' a point from the list below.</p></div>';
+      renderShots();
+      $('shotsBtn').disabled = true;
+      return;
+    }
+    var deciding = false;
+    if (m.scoring) deciding = scoreOf(m, editIndex === null ? m.points.length : editIndex).next.deciding;
+
+    // Rally shots: 1-9 inline on one line, 10+ opens the popup (10-40). Collapsed once a count is picked
     // (tap the header Shots button to show again) and hidden when the serve ended the point
     // (automatic count), unless an old double fault still holds a count.
     var shotsAuto = autoShots(f.serveOutcome) !== null;
     if (stale.rallyShots || (!shotsAuto && (!f.rallyShots || f.shotsOpen))) {
       var sh = '';
-      for (var i = 1; i <= 10; i++) sh += btn('shots', i, i, f.rallyShots === i);
-      var more = f.rallyShots > 10;
-      sh += btn('shotsMore', '', more ? f.rallyShots : '10+', more, 'span2');
+      for (var i = 1; i <= 9; i++) sh += btn('shots', i, i, f.rallyShots === i);
+      var more = f.rallyShots >= 10;
+      sh += btn('shotsMore', '', more ? f.rallyShots : '10+', more);
       h += row('', stale.rallyShots ? 'Rally shots — not used for double faults' : 'Rally shots · incl. serve &amp; last shot',
-        '<div class="g g6">' + sh + '</div>', stale.rallyShots ? 'stale' : '');
+        '<div class="g g10 shotrow">' + sh + '</div>', stale.rallyShots ? 'stale' : '');
     }
 
     // 1. Server + side
-    h += row(1, 'Server · side', '<div class="g g2">' + [1, 2].map(function (p) {
+    h += row(1, deciding ? 'Server · side — deciding point: receiver picks' : 'Server · side', '<div class="g g2">' + [1, 2].map(function (p) {
       var side = f.server === p ? (f.side === 'ad' ? 'Ad' : 'Deuce') : '–';
       return btn('server', p, '<span class="nm">' + names[p] + '</span><small>' + side + '</small>', f.server === p);
     }).join('') + '</div>');
@@ -649,14 +887,92 @@ details.tbl .stat{margin-top:6px}
 
   function renderStatus() {
     var m = cur(), total = m.points.length;
-    var lbl = $('pointLabel');
+    var lbl = $('pointLabel'), scored = !!m.scoring;
+    $('statusCard').classList.toggle('scored', scored);
+    $('scoreboard').classList.toggle('hidden', !scored);
+    $('infoBtn').classList.toggle('hidden', !scored);
+    $('scoreLine').classList.toggle('hidden', scored);
+    $('clearBtn').textContent = editIndex === null ? 'Clear' : 'Cancel edit';
+    lbl.classList.remove('done');
+    if (scored) {
+      // While editing, the scoreboard shows the score before that point.
+      var at = editIndex === null ? total : editIndex, sc = scoreOf(m, at);
+      var live = editIndex !== null || !isFinished(m, sc);
+      $('scoreboard').innerHTML = scoreboardHtml(m, sc, live, form && form.server);
+      lbl.textContent = editIndex !== null ? '✎#' + (at + 1) : live ? '#' + (at + 1) : m.ended ? 'Ended' : 'Final';
+      lbl.classList.toggle('editing', editIndex !== null);
+      lbl.classList.toggle('done', !live);
+      return;
+    }
     if (editIndex === null) { lbl.textContent = 'Point ' + (total + 1); lbl.classList.remove('editing'); }
     else { lbl.textContent = 'Editing ' + (editIndex + 1) + ' of ' + total; lbl.classList.add('editing'); }
 
     var c = servedCounts(m.points);
     $('scoreLine').innerHTML = '<div><b>' + total + '</b> recorded</div><div class="muted">' +
       esc(firstName(m.p1)) + ' ' + c[1] + ' · ' + esc(firstName(m.p2)) + ' ' + c[2] + ' served</div>';
-    $('clearBtn').textContent = editIndex === null ? 'Clear' : 'Cancel edit';
+  }
+
+  // ---------- Match info / End match (scored matches) ----------
+  var infoView = null;
+  function openInfo() { infoView = { mode: 'info', reason: '', winner: undefined }; renderInfo(); $('infoModal').classList.remove('hidden'); }
+  function closeInfo() { $('infoModal').classList.add('hidden'); infoView = null; }
+  function renderInfo() {
+    var m = cur(), sc = scoreOf(m), v = infoView, h;
+    var names = { 1: esc(firstName(m.p1)), 2: esc(firstName(m.p2)) };
+    if (v.mode === 'end') {
+      h = '<div class="sheet-head"><h2>End match</h2></div><div class="rlabel">Reason</div><div class="g g3">' +
+        END_REASONS.map(function (r) { return btn('reason', r, r, v.reason === r); }).join('') +
+        '</div><div class="rlabel">Winner</div><div class="g g3">' +
+        btn('winner', 1, names[1], v.winner === 1) + btn('winner', 2, names[2], v.winner === 2) +
+        btn('winner', 0, 'No winner', v.winner === 0) + '</div>' +
+        '<div class="g g2 sheet-foot" style="margin-top:14px"><button type="button" data-i="confirmEnd" class="danger">End match</button>' +
+        '<button type="button" data-i="info">Back</button></div>';
+    } else {
+      var w = matchWinner(m, sc), st = m.ended ? 'Ended · ' + esc(m.ended.reason) + (w ? ' · ' + names[w] + ' won' : ' · no winner')
+        : sc.winner ? 'Complete · ' + names[w] + ' won' : 'In progress';
+      h = '<div class="sheet-head"><h2>Match info</h2></div><ul class="ilist">' +
+        '<li><b>' + m.points.length + '</b> points recorded</li>' +
+        '<li>' + esc(formatName(m.scoring)) + '</li>' +
+        '<li>' + names[m.scoring.firstServer] + ' served first</li>' +
+        '<li>' + st + (scoreText(sc) ? ' · ' + esc(scoreText(sc)) : '') + '</li></ul>' +
+        '<div class="g g2 sheet-foot">' +
+        (m.ended ? '<button type="button" data-i="reopen">Reopen match</button>'
+          : sc.winner ? '<button type="button" disabled style="opacity:.4">Match complete</button>'
+          : '<button type="button" data-i="end" class="danger">End match</button>') +
+        '<button type="button" data-i="close">Close</button></div>';
+    }
+    $('infoSheet').innerHTML = h;
+  }
+  function infoAction(a, val) {
+    var m = cur(), v = infoView;
+    if (a === 'close') { closeInfo(); return; }
+    if (a === 'info') v.mode = 'info';
+    else if (a === 'end') {
+      if (!confirmDiscard()) return;
+      v.mode = 'end';
+    } else if (a === 'reason') v.reason = val;
+    else if (a === 'winner') v.winner = +val;
+    else if (a === 'confirmEnd') {
+      if (!v.reason) { alert('Pick a reason.'); return; }
+      if (v.winner === undefined) { alert('Pick the winner, or No winner.'); return; }
+      m.ended = { reason: v.reason, winner: v.winner || null, afterPoints: m.points.length, at: new Date().toISOString() };
+      persist();
+      closeInfo();
+      editIndex = null; setForm(newForm());
+      renderMatchScreen();
+      toast('Match ended');
+      return;
+    } else if (a === 'reopen') {
+      if (!confirm('Reopen this match? New points can be added again.')) return;
+      delete m.ended;
+      persist();
+      closeInfo();
+      if (editIndex === null) setForm(newForm());
+      renderMatchScreen();
+      toast('Match reopened');
+      return;
+    }
+    renderInfo();
   }
 
   // ---------- Rally shots ----------
@@ -675,14 +991,14 @@ details.tbl .stat{margin-top:6px}
     renderRows();
   }
   function openShots() {
-    var h = '';
-    for (var g = 1; g < 4; g++) {
-      h += '<div class="sgroup"><div class="rlabel">' + (g * 10 + 1) + '–' + (g * 10 + 10) + '</div><div class="g g5">';
-      for (var i = g * 10 + 1; i <= g * 10 + 10; i++) {
+    var h = '', groups = [[10, 19], [20, 29], [30, 40]];
+    groups.forEach(function (g) {
+      h += '<div class="sgroup"><div class="rlabel">' + g[0] + '–' + g[1] + '</div><div class="g g5">';
+      for (var i = g[0]; i <= g[1]; i++) {
         h += '<button type="button" class="btn' + (form.rallyShots === i ? ' on' : '') + '" data-shots="' + i + '">' + i + '</button>';
       }
       h += '</div></div>';
-    }
+    });
     $('shotsGrid').innerHTML = h;
     $('shotsModal').classList.remove('hidden');
   }
@@ -757,6 +1073,7 @@ details.tbl .stat{margin-top:6px}
   // ---------- Point actions ----------
   function savePoint() {
     var f = form, m = cur();
+    if (editIndex === null && isFinished(m)) { alert('The match is finished. No more points can be added.'); return; }
     if (!f.server) { alert('Select the server (row 1).'); return; }
     var missing = outcomeMissing(f);
     if (missing) { alert(missing); return; }
@@ -803,11 +1120,28 @@ details.tbl .stat{margin-top:6px}
     if (editIndex !== null) {
       rec.ts = m.points[editIndex].ts || rec.ts;
       rec.editedAt = new Date().toISOString();
-      m.points[editIndex] = rec;
+      var old = m.points[editIndex], pts = m.points.slice();
+      pts[editIndex] = rec;
+      // Scored match, older point: a new winner / server / side can move game boundaries for later points.
+      if (m.scoring && editIndex < pts.length - 1 &&
+        (pointWinner(old) !== pointWinner(rec) || old.server !== rec.server || old.side !== rec.side)) {
+        var rs = resyncFrom(m, pts, editIndex);
+        if (rs.changed.length) {
+          var a = rs.changed[0] + 1, b = rs.changed[rs.changed.length - 1] + 1;
+          if (!confirm('This change moves the score, so the server or side of ' + plural(rs.changed.length, 'later point', 'later points') +
+            ' (#' + a + (a === b ? '' : '–#' + b) + ') no longer matches. Update them too?')) return;
+          pts = rs.pts;
+        }
+        var after = scoreOf(m, null, pts);
+        if (after.overAt !== null && after.overAt < pts.length - 1 && !confirm('With this change the match is won at point ' +
+          (after.overAt + 1) + '. Points ' + (after.overAt + 2) + '–' + pts.length + ' will not count in the score. Save anyway?')) return;
+      }
+      m.points = pts;
       toast('Point ' + (editIndex + 1) + ' updated');
     } else {
       m.points.push(rec);
-      toast('Point ' + m.points.length + ' saved');
+      var sc = m.scoring ? scoreOf(m) : null;
+      toast(sc && sc.winner ? 'Game, set and match — ' + firstName(pname(m, sc.winner)) : 'Point ' + m.points.length + ' saved');
     }
     persist();
     editIndex = null;
@@ -864,10 +1198,15 @@ details.tbl .stat{margin-top:6px}
     'Point #', 'Server', 'Receiver', 'Serve Side', 'Serve In', 'Lets on 1st', 'Lets on 2nd', 'Total Lets',
     '1st Serve Fault', '1st Fault Type', '2nd Serve Fault', '2nd Fault Type', 'Faults', 'Double Fault',
     'Serves Hit', 'Serve Outcome', 'Serve Spin', 'Serve Direction',
-    'Result By', 'Result', 'Error Type', 'Rally Shots', 'Shot', 'Spin', 'Depth', 'Direction', 'Recorded At', 'Edited At'];
+    'Result By', 'Result', 'Error Type', 'Rally Shots', 'Shot', 'Spin', 'Depth', 'Direction', 'Recorded At', 'Edited At',
+    'Format', 'Final Score', 'Sets Before Point', 'Games Before Point', 'Points Before Point'];
 
+  // Score columns use an en dash so spreadsheets don't turn "6-4" into a date.
+  function csvScore(s) { return String(s || '').replace(/-/g, '–'); }
   function matchCsvRows(m) {
     var base = [m.id, m.date, m.location, m.p1, m.p2, m.notes];
+    var sc = m.scoring ? scoreOf(m) : null;
+    var tail = sc ? [formatName(m.scoring), csvScore(scoreText(sc)) + (m.ended ? ' (' + m.ended.reason + ')' : '')] : ['', ''];
     if (!m.points.length) {
       var pad = [];
       for (var k = base.length; k < CSV_HEAD.length; k++) pad.push('');
@@ -885,7 +1224,7 @@ details.tbl .stat{margin-top:6px}
         pname(m, p.resultPlayer), RESULT_NAMES[p.resultType] || '', p.errorType || '', p.rallyShots === 0 ? 0 : (p.rallyShots || ''),
         p.shot || '', p.spin || '', p.depth || '', p.direction || '',
         p.ts || '', p.editedAt || ''
-      ]);
+      ]).concat(tail, sc ? [csvScore(sc.pre[i].sets), csvScore(sc.pre[i].games), csvScore(sc.pre[i].points)] : ['', '', '']);
     });
   }
   function csvCell(v) {
@@ -961,14 +1300,52 @@ details.tbl .stat{margin-top:6px}
   }
 
   // ---------- Screen 1 ----------
+  function updateFormatFields() {
+    var fmt = $('fmt').value, custom = fmt === 'custom';
+    $('customBox').classList.toggle('hidden', !custom);
+    $('customHint').classList.toggle('hidden', !custom);
+    $('cMtbBox').classList.toggle('hidden', $('cDec').value !== 'mtb');
+    $('scoreBox').classList.toggle('hidden', fmt === 'none');
+    var opts = $('firstSrv').options;
+    opts[1].textContent = $('p1').value.trim() || 'Player 1';
+    opts[2].textContent = $('p2').value.trim() || 'Player 2';
+  }
+  // Scoring rules for a new match: null = not scored, false = invalid (already alerted).
+  function readScoring() {
+    var fmt = $('fmt').value, r;
+    if (fmt === 'none') return null;
+    if (fmt === 'custom') {
+      function num(id, lo, hi, label) {
+        var v = +$(id).value;
+        if (!(v >= lo && v <= hi && v === Math.floor(v))) { alert(label + ' must be a whole number from ' + lo + ' to ' + hi + '.'); return null; }
+        return v;
+      }
+      var games = num('cGames', 1, 12, 'Games per set'); if (games === null) return false;
+      var tbAt = num('cTbAt', 1, 12, 'Tiebreak at'); if (tbAt === null) return false;
+      if (tbAt < games - 1 || tbAt > games) { alert('Tiebreak at must be ' + (games - 1) + ' or ' + games + ' (games-all) for sets to ' + games + '.'); return false; }
+      var tbTo = num('cTbTo', 3, 15, 'Tiebreak to'); if (tbTo === null) return false;
+      var mtb = $('cDec').value === 'mtb', mtbTo = 10;
+      if (mtb) { mtbTo = num('cMtbTo', 3, 21, 'Match tiebreak to'); if (mtbTo === null) return false; }
+      r = { sets: +$('cSets').value, gamesPerSet: games, tiebreakAt: tbAt, tiebreakTo: tbTo, matchTiebreak: mtb, matchTiebreakTo: mtbTo };
+    } else {
+      r = JSON.parse(JSON.stringify(FORMATS[fmt][1]));
+    }
+    var fs = +$('firstSrv').value;
+    if (!fs) { alert('Pick who serves first.'); return false; }
+    r.format = fmt; r.noAd = $('noAd').value === '1'; r.firstServer = fs;
+    return r;
+  }
   function renderMatches() {
     var list = db.matches.slice().sort(function (a, b) {
       return (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || '');
     });
     $('matchList').innerHTML = list.length ? list.map(function (m) {
+      // Scored matches: the score goes in front of the date on the same line (no extra height).
+      var sc = m.scoring ? scoreOf(m) : null, stxt = sc ? scoreText(sc) : '', stat = sc ? matchStatus(m, sc) : '';
+      var pre = stxt || stat ? (stxt ? '<b>' + esc(stxt) + '</b>' : '') + (stat ? (stxt ? ' ' : '') + esc(stat) : '') + ' · ' : '';
       return '<li class="mitem"><button type="button" class="mopen" data-open="' + esc(m.id) + '">' +
         '<span class="mt">' + esc(m.p1) + ' <span class="vs">vs</span> ' + esc(m.p2) + '</span>' +
-        '<span class="ms">' + esc(m.date) + (m.location ? ' · ' + esc(m.location) : '') + '</span>' +
+        '<span class="ms">' + pre + esc(m.date) + (m.location ? ' · ' + esc(m.location) : '') + '</span>' +
         (m.notes ? '<span class="mn">' + esc(m.notes) + '</span>' : '') +
         '</button><span class="mcount"><b>' + m.points.length + '</b><small>points</small></span>' +
         '<button type="button" class="mana" data-ana="' + esc(m.id) + '" aria-label="Analysis">📊<small>Analysis</small></button>' +
@@ -983,6 +1360,7 @@ details.tbl .stat{margin-top:6px}
   // Routes: #m=<id>[&p=<point#>] = chart a match (optionally editing a point), #a=<id> = analysis
   function route() {
     closeShots();
+    closeInfo();
     var h = location.hash, mm = h.match(/^#a=([^&]+)$/);
     var am = mm ? getMatch(decodeURIComponent(mm[1])) : null;
     if (am) {
@@ -1266,8 +1644,8 @@ details.tbl .stat{margin-top:6px}
     return svg(y - 6, h);
   }
 
-  // Cumulative points won by each player, point by point.
-  function momentumChart(seq, nm) {
+  // Cumulative points won by each player, point by point. sc (scored matches) adds game / set boundary lines.
+  function momentumChart(seq, nm, sc) {
     var N = seq.length, X0 = 28, X1 = CW - 6, Y0 = 8, Y1 = 156, h = '';
     var c = { 1: [0], 2: [0] }, a = 0, b = 0;
     seq.forEach(function (w) { if (w === 1) a++; if (w === 2) b++; c[1].push(a); c[2].push(b); });
@@ -1280,6 +1658,16 @@ details.tbl .stat{margin-top:6px}
     var xs = niceStep(N / 6);
     for (var i = 0; i <= N; i += xs) h += txt(X(i), Y1 + 13, i, 'middle', 'axis');
     h += txt(X1, Y1 + 25, 'Point #', 'end', 'axis');
+    if (sc) {
+      var setNo = 1;
+      for (var e = 0; e < N; e++) {
+        if (!sc.ends[e]) continue;
+        var bx = rnd(X(e + 1)), isSet = sc.ends[e] !== 'game';
+        h += '<line x1="' + bx + '" y1="' + Y0 + '" x2="' + bx + '" y2="' + Y1 + '" stroke="' + (isSet ? '#64748b' : '#cbd5e1') +
+          '" stroke-width="' + (isSet ? 1.5 : 1) + '"' + (isSet ? '' : ' stroke-dasharray="2 3"') + '/>';
+        if (isSet) h += txt(bx - 3, Y0 + 9, 'S' + setNo++, 'end', 'axis');
+      }
+    }
     [1, 2].forEach(function (p) {
       h += '<polyline fill="none" stroke="' + PCOL[p].b + '" stroke-width="2.5" stroke-linejoin="round" points="' +
         c[p].map(function (v, i) { return rnd(X(i)) + ',' + rnd(Y(v)); }).join(' ') + '"/>';
@@ -1287,6 +1675,10 @@ details.tbl .stat{margin-top:6px}
     var cw = (X1 - X0) / N;
     seq.forEach(function (w, i) {
       var tip = 'Point ' + (i + 1) + ' · ' + (w ? nm[w] + ' won' : 'not counted') + ' · ' + nm[1] + ' ' + c[1][i + 1] + ' – ' + nm[2] + ' ' + c[2][i + 1];
+      if (sc) {
+        var after = sc.pre[i + 1] || sc.now;
+        tip += ' · sets ' + after.sets + (after.games ? ', games ' + after.games : '') + (sc.ends[i] ? ' (' + sc.ends[i] + ' won)' : '');
+      }
       h += '<rect' + hit(tip, 'lane') + ' x="' + rnd(X(i + 0.5) - cw / 2) + '" y="' + Y0 + '" width="' + rnd(cw) + '" height="' + (Y1 - Y0) + '" fill="transparent"/>';
     });
     return svg(Y1 + 30, h);
@@ -1296,7 +1688,9 @@ details.tbl .stat{margin-top:6px}
     var a = analyze(m), s = a.s;
     var nm = { 1: firstName(m.p1), 2: firstName(m.p2) };
     var n1 = esc(nm[1]), n2 = esc(nm[2]);
-    $('anaTitle').textContent = nm[1] + ' vs ' + nm[2];
+    var sc = m.scoring ? scoreOf(m) : null;
+    $('anaTitle').innerHTML = esc(nm[1] + ' vs ' + nm[2]) + (sc && m.points.length
+      ? '<small>' + esc([scoreText(sc), matchStatus(m, sc)].filter(Boolean).join(' · ')) + '</small>' : '');
 
     var head = '<thead><tr><th></th><th>' + n1 + '</th><th>' + n2 + '</th></tr></thead>';
     // v1/v2: a number, or {v: number to compare, t: text to show}.
@@ -1348,6 +1742,40 @@ details.tbl .stat{margin-top:6px}
     var marked = m.points.length - a.unmarked.length;
     var totW = s[1].winners + s[2].winners, totF = s[1].fe + s[2].fe, totU = s[1].ufe + s[2].ufe;
     var tab = { ov: '', shots: '', serve: '', unmarked: '' };
+
+    // Score (scored matches): scoreboard, games / sets / serve / break points / tiebreaks, game by game.
+    if (sc && m.points.length) {
+      var gm = { 1: { won: 0, served: 0, held: 0 }, 2: { won: 0, served: 0, held: 0 } }, gRows = '';
+      sc.games.forEach(function (g, gi) {
+        if (!g.mtb) gm[g.winner].won++;
+        var brk = !g.tb && g.winner !== g.server;
+        if (!g.tb) { gm[g.server].served++; if (!brk) gm[g.server].held++; }
+        var prevSame = sc.games.filter(function (x, xi) { return xi < gi && x.set === g.set; }).length;
+        var label = g.mtb ? 'Match TB' : 'S' + g.set + ' ' + (g.tb ? 'TB' : 'G' + (prevSame + 1));
+        var res = g.tb ? 'tiebreak ' + Math.max(g.pts[1], g.pts[2]) + '-' + Math.min(g.pts[1], g.pts[2]) : brk ? 'break' : 'held';
+        gRows += '<tr' + (brk ? ' class="brk"' : '') + '><td>' + label + '</td><td>' + esc(nm[g.server]) + '</td><td>' +
+          esc(nm[g.winner]) + ' · ' + res + '</td><td>' + (g.mtb ? g.pts[1] + '-' + g.pts[2] : g.g[1] + '-' + g.g[2]) + '</td></tr>';
+      });
+      function bpCell(p) { var b = sc.bp[p]; return pctCell(b.won, b.ch); }
+      function savedCell(p) { var b = sc.bp[other(p)]; return pctCell(b.ch - b.won, b.ch); }
+      var tbTot = sc.tbPts[1] + sc.tbPts[2];
+      tab.ov += card('Score', '<div class="sbcard">' + scoreboardHtml(m, sc, !isFinished(m, sc), null) + '</div>' +
+        '<p class="note" style="margin:0 0 8px">' + esc(formatName(m.scoring)) + (matchStatus(m, sc) ? ' · ' + esc(matchStatus(m, sc)) : '') + '</p>' +
+        table(
+          tr('Sets won', sc.setWins[1], sc.setWins[2], 1, 'lead') +
+          tr('Games won', gm[1].won, gm[2].won, 1, 'lead') +
+          tr('Service games held', pctCell(gm[1].held, gm[1].served), pctCell(gm[2].held, gm[2].served), 1, '',
+            frac(gm[1].held, gm[1].served), frac(gm[2].held, gm[2].served)) +
+          tr('Breaks of serve', gm[2].served - gm[2].held, gm[1].served - gm[1].held, 1) +
+          tr('Break points won', bpCell(1), bpCell(2), 1, '', frac(sc.bp[1].won, sc.bp[1].ch), frac(sc.bp[2].won, sc.bp[2].ch)) +
+          tr('Break points saved', savedCell(1), savedCell(2), 1, '',
+            frac(sc.bp[2].ch - sc.bp[2].won, sc.bp[2].ch), frac(sc.bp[1].ch - sc.bp[1].won, sc.bp[1].ch)) +
+          (tbTot ? tr('Tiebreak points won', sc.tbPts[1], sc.tbPts[2], 1, '', pct(sc.tbPts[1], tbTot) + '%', pct(sc.tbPts[2], tbTot) + '%') : '')) +
+        (gRows ? '<details class="tbl"><summary>Game by game (' + sc.games.length + ')</summary><table class="stat gbg"><thead><tr>' +
+          '<th>Game</th><th>Server</th><th>Won by</th><th>Score</th></tr></thead><tbody>' + gRows + '</tbody></table></details>' : ''),
+        'Break point = the returner is one point from winning a regular game (incl. a no-ad deciding point). ' +
+        'Tiebreaks are not service games. Score after each game, ' + n1 + ' first.');
+    }
 
     // Summary: double donut
     tab.ov += chartCard('Summary', sub('How points were won') + donutChart(s, nm) +
@@ -1589,9 +2017,10 @@ details.tbl .stat{margin-top:6px}
         run = run.p === x ? { p: x, n: run.n + 1 } : { p: x, n: 1 };
         best[x] = Math.max(best[x], run.n);
       });
-      tab.ov += chartCard('Momentum', momentumChart(a.seq, nm) + legend(players),
+      tab.ov += chartCard('Momentum', momentumChart(a.seq, nm, sc) + legend(players),
         table(stretchRows + tr('Longest run', best[1], best[2], 1, 'lead')),
-        'Points won so far by each player, point by point. Tap the chart to see the score at that point.');
+        'Points won so far by each player, point by point. Tap the chart to see the score at that point.' +
+        (sc ? ' Dotted lines mark games, solid lines sets.' : ''));
     }
 
     // Rally length (rally points with a shot count only)
@@ -1671,21 +2100,29 @@ details.tbl .stat{margin-top:6px}
       e.preventDefault();
       var p1 = $('p1').value.trim(), p2 = $('p2').value.trim();
       if (!p1 || !p2) { alert('Enter both player names.'); return; }
-      db.matches.push({
+      var scoring = readScoring();
+      if (scoring === false) return;
+      var m = {
         id: uid(), p1: p1, p2: p2,
         date: $('date').value || today(),
         location: $('loc').value.trim(),
         notes: $('notes').value.trim().slice(0, 100),
         createdAt: new Date().toISOString(),
         points: []
-      });
+      };
+      if (scoring) m.scoring = scoring;
+      db.matches.push(m);
       persist();
       this.reset();
       $('date').value = today();
       $('notesCount').textContent = '0/100';
+      updateFormatFields();
       renderMatches();
       toast('Match saved');
     });
+    ['fmt', 'cDec'].forEach(function (id) { $(id).addEventListener('change', updateFormatFields); });
+    ['p1', 'p2'].forEach(function (id) { $(id).addEventListener('input', updateFormatFields); });
+    updateFormatFields();
     $('matchList').addEventListener('click', function (e) {
       var ana = e.target.closest('[data-ana]');
       if (ana) { location.hash = 'a=' + encodeURIComponent(ana.dataset.ana); return; }
@@ -1734,6 +2171,15 @@ details.tbl .stat{margin-top:6px}
       if (!t || t.disabled) return;
       act(t.dataset.a, t.dataset.v);
       renderRows();
+      if (cur().scoring) renderStatus();
+    });
+    $('infoBtn').addEventListener('click', openInfo);
+    $('infoModal').addEventListener('click', function (e) {
+      if (e.target === this) { closeInfo(); return; }
+      var t = e.target.closest('button[data-i], button[data-a]');
+      if (!t || t.disabled) return;
+      if (t.dataset.i) infoAction(t.dataset.i);
+      else infoAction(t.dataset.a, t.dataset.v);
     });
     $('saveBtn').addEventListener('click', savePoint);
     $('prevBtn').addEventListener('click', loadPrevious);
