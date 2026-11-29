@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -131,10 +131,13 @@ details.tbl .stat{margin-top:6px}
 .status.scored #pointLabel.done{font-size:12px;color:var(--muted)}
 .status.scored #infoBtn{grid-area:info}
 .info{border:0;background:none;color:var(--brand);font-size:20px;line-height:1;padding:0;min-height:24px;font-weight:700}
-.sb{border-collapse:collapse;width:100%;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums}
+/* Names sized to the longer name, scores right after them (all left-aligned) */
+.sb{border-collapse:collapse;width:auto;font-size:14px;line-height:1.25;font-variant-numeric:tabular-nums}
 .sb td{padding:1px 0 1px 6px;text-align:center;white-space:nowrap}
 .sb td.sv{width:9px;padding:0;color:#16a34a;font-size:9px}
-.sb td.sbn{text-align:left;padding-left:2px;max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.sb td.sbn{text-align:left;padding:1px 4px 1px 2px;font-weight:600}
+.sb td.sbn span{display:inline-block;max-width:8.5em;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.sb tr.p1 td.sbn{color:#1d4ed8}.sb tr.p2 td.sbn{color:#c2410c}
 .sb tr.win td.sbn,.sb td.w{font-weight:800}
 .sb td.l{color:var(--muted)}
 .sb sup{font-size:9px;font-weight:600;margin-left:1px;vertical-align:5px;line-height:0}
@@ -156,11 +159,12 @@ details.tbl .stat{margin-top:6px}
 .prow{display:grid;grid-template-columns:var(--rw,26px) minmax(0,1fr);gap:6px;margin-bottom:6px;--c:var(--on);--t:#e8f3ec}
 .rbody{min-width:0;display:flex;flex-direction:column;justify-content:center}
 .rlabel{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 3px 2px;font-weight:600}
-/* Labels run bottom-to-top in a narrow rail; hints stay in the DOM for state but only show on follow-up rows */
-.prow .rlabel{display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;margin:0;padding:3px 0;border-right:4px solid var(--c);border-radius:6px;background:var(--t);font-size:12px;font-weight:800;text-transform:none;letter-spacing:.02em;color:var(--ink);line-height:1;min-width:0;white-space:nowrap}
+/* Labels run bottom-to-top in a narrow rail, max 5 characters at a fixed 12px. contain:size keeps the
+   label from stretching the row, so every row is as tall as its buttons. */
+.prow .rlabel{display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;margin:0;padding:3px 0;border-right:4px solid var(--c);border-radius:6px;background:var(--t);font-size:12px;font-weight:800;text-transform:none;letter-spacing:.02em;color:var(--ink);line-height:1;min-width:0;white-space:nowrap;overflow:hidden;contain:size}
 .prow .rlabel small{display:none}
 .prow.stale,.prow.frow{--rw:64px}
-.prow.stale .rlabel,.prow.frow .rlabel{writing-mode:horizontal-tb;transform:none;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;border-right:0;border-left:4px solid var(--c);padding:2px 4px 2px 7px;white-space:normal;overflow-wrap:anywhere;line-height:1.15;font-size:13px}
+.prow.stale .rlabel,.prow.frow .rlabel{writing-mode:horizontal-tb;transform:none;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;border-right:0;border-left:4px solid var(--c);padding:2px 4px 2px 7px;white-space:normal;overflow-wrap:anywhere;line-height:1.15;contain:none}
 .prow.stale .rlabel small,.prow.frow .rlabel small{display:block;font-size:10px;font-weight:600;color:var(--muted);margin-top:1px;line-height:1.1}
 .g-server{--c:#166534;--t:#e8f3ec}
 .g-serve{--c:#0f766e;--t:#e3f4f2}
@@ -168,20 +172,22 @@ details.tbl .stat{margin-top:6px}
 .g-shot{--c:#4338ca;--t:#eceafc}
 .g-spin{--c:#0d9488;--t:#e1f5f2}
 .g-depth{--c:#0369a1;--t:#e2f1fa}
-.g-dir{--c:#7e22ce;--t:#f3e8fc}
+.g-dir{--c:#b45309;--t:#fdf1e4}
 .g-rally{--c:#475569;--t:#eceff3}
-.btn.c-p1{--c:#1d4ed8}.btn.c-p2{--c:#7e22ce}
-.btn.c-w{--c:#15803d}.btn.c-fe{--c:#d97706}.btn.c-ufe{--c:#dc2626}
-.btn.c-fault{--c:#d97706}.btn.c-df{--c:#dc2626}.btn.c-ace{--c:#15803d}.btn.c-unret{--c:#0f766e}
+/* Player colors match the Analysis charts: Player 1 blue, Player 2 orange */
+.btn.c-p1{--c:#1d4ed8}.btn.c-p2{--c:#c2410c}
+.btn.pc:not(.on){color:var(--c)}
+.btn.c-w{--c:#15803d}.btn.c-fe{--c:#a16207}.btn.c-ufe{--c:#dc2626}
+.btn.c-fault{--c:#a16207}.btn.c-df{--c:#dc2626}.btn.c-ace{--c:#15803d}.btn.c-unret{--c:#0f766e}
 .g{display:grid;gap:6px}
 .g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
 .span2{grid-column:span 2}
 .g10{grid-template-columns:repeat(10,1fr);gap:4px}
-.shotrow .btn{min-height:42px;padding:2px 0;font-size:14px}
+.shotrow .btn{min-height:46px;padding:2px 0;font-size:14px}
 .btn{min-height:46px;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;overflow:hidden;overflow-wrap:normal;word-break:normal}
 .btn small{font-size:11px;font-weight:700;opacity:.85;margin-top:2px}
 .btn.on{background:var(--c,var(--on));border-color:var(--c,var(--on));color:#fff;font-weight:800;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
-.btn.seg{background:#eef3ef}
+.btn.seg:not(.on){background:#eef3ef}
 .btn:disabled{opacity:.3}
 .nm{display:flex;gap:6px;align-items:center;font-size:16px}
 .sub{font-size:13px;color:var(--muted);margin:5px 2px 0;display:flex;gap:8px;align-items:center}
@@ -213,7 +219,8 @@ details.tbl .stat{margin-top:6px}
   .shots{min-width:66px;padding:0 6px}
   .actions .g3 button{font-size:13px}
   .prow.stale,.prow.frow{--rw:52px}
-  .prow.stale .rlabel,.prow.frow .rlabel{font-size:12px;padding-left:5px}
+  .sb td.sbn span{max-width:4.6em}
+  .prow.stale .rlabel,.prow.frow .rlabel{padding-left:5px}
 }
 </style>
 </head>
@@ -249,7 +256,7 @@ details.tbl .stat{margin-top:6px}
       <div id="customHint" class="fhint hidden">Tiebreak at 4 = tiebreak at 4-4 (3 = at 3-3). Tiebreaks are won by 2.</div>
       <div id="scoreBox" class="fgrid">
         <label>Games <select id="noAd"><option value="0">Ad</option><option value="1">No-ad</option></select></label>
-        <label>First server <select id="firstSrv"><option value="">Pick…</option><option value="1">Player 1</option><option value="2">Player 2</option></select></label>
+        <label>First server <select id="firstSrv"><option value="">Pick on point 1</option><option value="1">Player 1</option><option value="2">Player 2</option></select></label>
       </div>
       <button type="submit" class="primary">Save</button>
     </form>
@@ -335,7 +342,7 @@ details.tbl .stat{margin-top:6px}
 
   var KEY = 'tennisStats.v1';
   // Keep in sync with CACHE in sw.js so phones pick up the new version.
-  var APP_VERSION = 'v7';
+  var APP_VERSION = 'v7.1';
   var FAULT_TYPES = ['Net', 'Wide', 'Long'];
   var RESULT_TYPES = ['Winner', 'FE', 'UFE'];
   var RESULT_NAMES = { Winner: 'Winner', FE: 'Forced Error', UFE: 'Unforced Error' };
@@ -553,8 +560,8 @@ details.tbl .stat{margin-top:6px}
     var curSet = !sc.winner && !sc.mtb && (live || sc.g[1] + sc.g[2] > 0 || !sc.sets.length);
     var pts = !sc.winner && (live || sc.p[1] + sc.p[2] > 0);
     return '<table class="sb"><tbody>' + [1, 2].map(function (p) {
-      var o = other(p), h = '<tr' + (win === p ? ' class="win"' : '') + '><td class="sv">' + (live && server === p ? '●' : '') +
-        '</td><td class="sbn">' + esc(firstName(pname(m, p))) + '</td>';
+      var o = other(p), h = '<tr class="p' + p + (win === p ? ' win' : '') + '"><td class="sv">' + (live && server === p ? '●' : '') +
+        '</td><td class="sbn"><span>' + esc(firstName(pname(m, p))) + '</span></td>';
       sc.sets.forEach(function (st) {
         var v = st.mtb ? (st.winner === p ? 1 : 0) : st.g[p];
         h += '<td class="' + (st.winner === p ? 'w' : 'l') + '">' + v + (st.tb ? '<sup>' + st.tb[p] + '</sup>' : '') + '</td>';
@@ -733,6 +740,9 @@ details.tbl .stat{margin-top:6px}
       case 'fskip':
         f.faultTarget = 0;
         break;
+      case 'inside':
+        f.direction = f.direction === 'Inside In' ? 'Inside Out' : f.direction === 'Inside Out' ? '' : 'Inside In';
+        break;
       case 'rp':
         v = +v;
         f.resultPlayer = f.resultPlayer === v ? null : v;
@@ -764,6 +774,8 @@ details.tbl .stat{margin-top:6px}
           var key = a.slice(4), prev = f[key];
           f[key] = prev === v ? '' : v;
           if (key === 'shot' && f.shot !== prev) {
+            // Inside In / Inside Out only exist for forehands.
+            if (f.shot !== 'FH' && /^Inside /.test(f.direction)) f.direction = '';
             // Shot rules: auto-fills only fill empty fields and stay editable.
             if (f.shot === 'Drop') {
               if (!f.spin) f.spin = 'Slice';
@@ -821,15 +833,17 @@ details.tbl .stat{margin-top:6px}
       for (var i = 1; i <= 9; i++) sh += btn('shots', i, i, f.rallyShots === i);
       var more = f.rallyShots >= 10;
       sh += btn('shotsMore', '', more ? f.rallyShots : '10+', more);
-      h += row('Rally', stale.rallyShots ? 'not used for double faults' : 'shots', 
+      h += row('Rally', stale.rallyShots ? 'not used for double faults' : 'shots',
         '<div class="g g10 shotrow">' + sh + '</div>', stale.rallyShots ? 'stale rally' : 'rally', 'g-rally');
     }
 
-    // Server + side
-    h += row('Server', deciding ? 'deciding point: receiver picks' : 'side', '<div class="g g2">' + [1, 2].map(function (p) {
+    // Server + side. A scored match with no first server yet: the pick on point 1 sets it.
+    var pickFirst = m.scoring && !f.server && editIndex === null && !m.points.length;
+    var srvSub = deciding ? 'Deciding point — receiver picks' : pickFirst ? 'Tap who serves first' : '';
+    h += row('Srvr', deciding ? 'deciding point: receiver picks' : '', '<div class="g g2">' + [1, 2].map(function (p) {
       var side = f.server === p ? (f.side === 'ad' ? 'Ad' : 'Deuce') : '–';
-      return btn('server', p, '<span class="nm">' + names[p] + '</span><small>' + side + '</small>', f.server === p);
-    }).join('') + '</div>' + (deciding ? '<div class="sub">Deciding point — receiver picks</div>' : ''), '', 'g-server');
+      return btn('server', p, '<span class="nm">' + names[p] + '</span><small>' + side + '</small>', f.server === p, 'pc c-p' + p);
+    }).join('') + '</div>' + (srvSub ? '<div class="sub">' + srvSub + '</div>' : ''), '', 'g-server');
 
     // Serve actions
     var isDF = f.serveOutcome === 'Double Fault';
@@ -851,7 +865,7 @@ details.tbl .stat{margin-top:6px}
     // Fault location (on demand)
     if (f.faultTarget) {
       var t = f.faultTarget, curType = t === 1 ? f.fault1Type : f.fault2Type;
-      h += row('↳ Fault', (t === 1 ? '1st' : '2nd') + ' serve — where?', '<div class="g g4">' +
+      h += row('Fault', (t === 1 ? '1st' : '2nd') + ' serve — where?', '<div class="g g4">' +
         FAULT_TYPES.map(function (x) { return btn('ftype', x, x, curType === x); }).join('') +
         btn('fskip', '', 'Skip', false) + '</div>', 'frow');
     }
@@ -863,9 +877,9 @@ details.tbl .stat{margin-top:6px}
     var isErr = isErrorType(f.resultType);
     if (rally) {
       var RCLS = { Winner: 'c-w', FE: 'c-fe', UFE: 'c-ufe' };
-      h += row('Result', 'who hit it', '<div class="g g5">' +
-        btn('rp', 1, names[1], f.resultPlayer === 1, 'seg c-p1') +
-        btn('rp', 2, names[2], f.resultPlayer === 2, 'seg c-p2') +
+      h += row('Rslt', 'who hit it', '<div class="g g5">' +
+        btn('rp', 1, names[1], f.resultPlayer === 1, 'seg pc c-p1') +
+        btn('rp', 2, names[2], f.resultPlayer === 2, 'seg pc c-p2') +
         RESULT_TYPES.map(function (x) {
           var on = f.resultType === x;
           var tag = on && x !== 'Winner' ? '<small>' + abbr(f.errorType) + '</small>' : '';
@@ -875,7 +889,7 @@ details.tbl .stat{margin-top:6px}
 
     // Error location (on demand, for FE/UFE)
     if (rally && isErr && f.errorOpen) {
-      h += row('↳ ' + f.resultType, 'where?', '<div class="g g4">' +
+      h += row(f.resultType, 'where?', '<div class="g g4">' +
         FAULT_TYPES.map(function (x) { return btn('etype', x, x, f.errorType === x); }).join('') +
         btn('eskip', '', 'Skip', false) + '</div>', 'frow');
     }
@@ -900,9 +914,15 @@ details.tbl .stat{margin-top:6px}
       } else if (key === 'direction' && isErr) {
         hint = 'aimed';
       }
-      var grid = opts.length === 5 ? 'g5' : opts.length === 2 ? 'g2' : 'g3';
-      h += row(label, hint, '<div class="g ' + grid + '">' +
-        opts.map(function (o) { return btn('opt:' + key, o[0], o[1], f[key] === o[0]); }).join('') + '</div>', cls, 'g-' + (key === 'direction' ? 'dir' : key));
+      var grid = opts.length === 5 ? 'g5' : opts.length === 2 ? 'g2' : 'g3', extra = '';
+      // Forehand: a 4th direction button cycles Inside In (off) → Inside In → Inside Out → off.
+      if (key === 'direction' && rally && f.shot === 'FH') {
+        var io = f.direction === 'Inside Out';
+        extra = btn('inside', '', 'Inside<small>' + (io ? 'Out' : 'In') + '</small>', io || f.direction === 'Inside In');
+        grid = 'g4';
+      }
+      h += row(key === 'direction' ? 'Dir' : label, hint, '<div class="g ' + grid + '">' +
+        opts.map(function (o) { return btn('opt:' + key, o[0], o[1], f[key] === o[0]); }).join('') + extra + '</div>', cls, 'g-' + (key === 'direction' ? 'dir' : key));
     });
 
     $('rows').innerHTML = h;
@@ -959,7 +979,7 @@ details.tbl .stat{margin-top:6px}
       h = '<div class="sheet-head"><h2>Match info</h2></div><ul class="ilist">' +
         '<li><b>' + m.points.length + '</b> points recorded</li>' +
         '<li>' + esc(formatName(m.scoring)) + '</li>' +
-        '<li>' + names[m.scoring.firstServer] + ' served first</li>' +
+        '<li>' + (m.scoring.firstServer ? names[m.scoring.firstServer] + ' served first' : 'First server: picked on point 1') + '</li>' +
         '<li>' + st + (scoreText(sc) ? ' · ' + esc(scoreText(sc)) : '') + '</li></ul>' +
         '<div class="g g2 sheet-foot">' +
         (m.ended ? '<button type="button" data-i="reopen">Reopen match</button>'
@@ -1100,7 +1120,7 @@ details.tbl .stat{margin-top:6px}
   function savePoint() {
     var f = form, m = cur();
     if (editIndex === null && isFinished(m)) { alert('The match is finished. No more points can be added.'); return; }
-    if (!f.server) { alert('Select the server (row 1).'); return; }
+    if (!f.server) { alert('Pick the server (Srvr row).'); return; }
     var missing = outcomeMissing(f);
     if (missing) { alert(missing); return; }
 
@@ -1169,6 +1189,8 @@ details.tbl .stat{margin-top:6px}
       var sc = m.scoring ? scoreOf(m) : null;
       toast(sc && sc.winner ? 'Game, set and match — ' + firstName(pname(m, sc.winner)) : 'Point ' + m.points.length + ' saved');
     }
+    // Point 1's server is the first server (set here when it was left open, or changed by editing point 1).
+    if (m.scoring && m.points.length && m.points[0].server) m.scoring.firstServer = m.points[0].server;
     persist();
     editIndex = null;
     setForm(newForm());
@@ -1356,8 +1378,8 @@ details.tbl .stat{margin-top:6px}
     } else {
       r = JSON.parse(JSON.stringify(FORMATS[fmt][1]));
     }
-    var fs = +$('firstSrv').value;
-    if (!fs) { alert('Pick who serves first.'); return false; }
+    // No first server = picked on the scoring screen for point 1 (savePoint fills it in).
+    var fs = +$('firstSrv').value || null;
     r.format = fmt; r.noAd = $('noAd').value === '1'; r.firstServer = fs;
     return r;
   }
@@ -1571,6 +1593,17 @@ details.tbl .stat{margin-top:6px}
       'L' + pt(r0, a1) + 'A' + r0 + ' ' + r0 + ' 0 ' + large + ' 0 ' + pt(r0, a0) + 'Z';
   }
 
+  function isLight(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150;
+  }
+  // Count written on a donut slice; '' when the slice is too thin to hold it (the legend shows it instead).
+  function arcLabel(cx, cy, r0, r1, a0, a1, v, col) {
+    var rm = (r0 + r1) / 2, s = String(v), am = (a0 + a1) / 2;
+    if ((a1 - a0) * rm < s.length * 7 + 8) return '';
+    return txt(cx + rm * Math.sin(am), cy - rm * Math.cos(am) + 4, s, 'middle', isLight(col) ? 'ind' : 'in');
+  }
+
   // Outer ring = points won per player; inner ring = how they were won.
   function donutChart(s, nm) {
     var tot = s[1].won + s[2].won, cx = 92, cy = 96, h = '';
@@ -1578,15 +1611,17 @@ details.tbl .stat{margin-top:6px}
       var a = 0;
       list.forEach(function (it) {
         if (!it.v) return;
-        var a1 = a + it.v / tot * 2 * Math.PI;
-        h += '<path' + hit(it.tip) + ' d="' + arcPath(cx, cy, r0, r1, a, a1) + '" fill="' + PCOL[it.p][it.sh] + '"/>';
+        var a1 = a + it.v / tot * 2 * Math.PI, col = PCOL[it.p][it.sh], lab = arcLabel(cx, cy, r0, r1, a, a1, it.v, col);
+        h += '<path' + hit(it.tip) + ' d="' + arcPath(cx, cy, r0, r1, a, a1) + '" fill="' + col + '"/>' + lab;
+        it.shown = !!lab;
         a = a1;
       });
     }
+    var inner = [];
     if (!tot) {
       h += '<circle cx="' + cx + '" cy="' + cy + '" r="68" fill="none" stroke="' + PCOL.g + '" stroke-width="48"/>';
     } else {
-      var outer = [], inner = [];
+      var outer = [];
       [1, 2].forEach(function (p) {
         var o = other(p);
         outer.push({ p: p, sh: 'b', v: s[p].won, tip: nm[p] + ' won ' + s[p].won + ' of ' + tot + ' points (' + pct(s[p].won, tot) + '%)' });
@@ -1599,13 +1634,16 @@ details.tbl .stat{margin-top:6px}
       ring(inner, 44, 67);
     }
     h += txt(cx, cy + 4, tot, 'middle', 'big') + txt(cx, cy + 18, 'points', 'middle', 'axis');
+    // Legend: % of the player's points won; the count is on the slice (or here when the slice is too thin).
     var y = 24;
-    [1, 2].forEach(function (p) {
-      var o = other(p), on = shortName(nm[o]);
+    [1, 2].forEach(function (p, i) {
+      var o = other(p), on = nm[o].length > 7 ? nm[o].slice(0, 6) + '…' : nm[o], mine = inner.slice(i * 3, i * 3 + 3);
       h += txt(198, y, shortName(nm[p]) + ' ' + s[p].won + ' (' + pct(s[p].won, tot) + '%)', 'start', 'nm', PCOL[p].d);
-      [['b', s[p].winners + ' winners'], ['l', s[o].fe + ' ' + on + ' FE'], ['d', s[o].ufe + ' ' + on + ' UFE']].forEach(function (r, j) {
-        var yy = y + 18 + j * 16;
-        h += '<rect x="200" y="' + (yy - 9) + '" width="10" height="10" rx="2" fill="' + PCOL[p][r[0]] + '"/>' + txt(215, yy, r[1]);
+      [['b', 'Winners'], ['l', on + ' FE'], ['d', on + ' UFE']].forEach(function (r, j) {
+        var yy = y + 18 + j * 16, it = mine[j] || { v: 0 };
+        var val = (it.v && !it.shown ? it.v + ' · ' : '') + pct(it.v, s[p].won) + '%';
+        h += '<rect x="200" y="' + (yy - 9) + '" width="10" height="10" rx="2" fill="' + PCOL[p][r[0]] + '"/>' +
+          txt(215, yy, r[1]) + txt(CW, yy, val, 'end', 'end');
       });
       y += 94;
     });
@@ -1628,15 +1666,18 @@ details.tbl .stat{margin-top:6px}
       } else {
         d.segs.forEach(function (sg) {
           if (!sg.v) return;
-          var a1 = a + sg.v / tot * 2 * Math.PI;
-          h += '<path' + hit(sg.tip) + ' d="' + arcPath(cx, cy, r0, r1, a, a1) + '" fill="' + sg.col + '" stroke="#fff" stroke-width="1"/>';
+          var a1 = a + sg.v / tot * 2 * Math.PI, lab = arcLabel(cx, cy, r0, r1, a, a1, sg.v, sg.col);
+          h += '<path' + hit(sg.tip) + ' d="' + arcPath(cx, cy, r0, r1, a, a1) + '" fill="' + sg.col + '" stroke="#fff" stroke-width="1"/>' + lab;
+          sg.shown = !!lab;
           a = a1;
         });
         h += txt(cx, cy + 4, d.big, 'middle', 'mid') + txt(cx, cy + 17, d.small, 'middle', 'axis');
       }
+      // Legend: % only; the count is on the slice (or here when the slice is too thin to hold it).
       d.segs.forEach(function (sg) {
+        var val = !tot ? '0' : (sg.v && !sg.shown ? sg.v + ' · ' : '') + pct(sg.v, tot) + '%';
         h += '<rect x="' + (cx - 64) + '" y="' + (y - 9) + '" width="10" height="10" rx="2" fill="' + sg.col + '"/>' +
-          txt(cx - 50, y, sg.name) + txt(cx + 64, y, sg.v + (tot ? ' · ' + pct(sg.v, tot) + '%' : ''), 'end', 'end');
+          txt(cx - 50, y, sg.name) + txt(cx + 64, y, val, 'end', 'end');
         y += 15;
       });
     });

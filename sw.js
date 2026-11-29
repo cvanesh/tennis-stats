@@ -1,6 +1,6 @@
 // Offline support: serve the app from cache instantly, refresh the cache in the background.
 // Bump CACHE (and APP_VERSION in index.html) on every release.
-var CACHE = 'tennis-stats-v7';
+var CACHE = 'tennis-stats-v7.1';
 var ASSETS = ['./', './index.html', './icon.png'];
 
 self.addEventListener('install', function (e) {
