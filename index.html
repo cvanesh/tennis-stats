@@ -58,6 +58,41 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 .note{font-size:12px;color:var(--muted);margin:8px 0 0}
 .card h2{margin-bottom:8px}
 .empty{color:var(--muted);padding:10px 2px;font-size:14px}
+/* Charts */
+.chart{display:block;width:100%;height:auto;overflow:visible;font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.chart text{pointer-events:none;fill:var(--ink)}
+.chart text.lab{font-size:11.5px;font-weight:600}
+.chart text.end{font-weight:700}
+.chart text.in{fill:#fff;font-weight:700;font-size:10.5px}
+.chart text.ind{fill:#13201a;font-weight:700;font-size:10.5px}
+.chart text.axis{fill:var(--muted);font-size:10px}
+.chart text.nm{font-weight:800;font-size:12.5px}
+.chart text.big{font-weight:800;font-size:24px}
+.chart text.mid{font-weight:800;font-size:17px}
+.chart polyline{pointer-events:none}
+.chart .hit{cursor:pointer}
+.chart .hit.sel{stroke:#13201a;stroke-width:2}
+.chart .lane.sel{stroke:none;fill:rgba(19,32,26,.08)}
+.chart-h{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;margin:10px 0 6px}
+.card h2 + .chart-h{margin-top:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:8px 0 0}
+.legend span{white-space:nowrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.tip{min-height:19px;margin:6px 0 0;font-size:13px;color:var(--muted)}
+.tip.on{color:var(--ink);font-weight:700}
+details.tbl{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+details.tbl summary{font-size:13px;font-weight:700;color:var(--brand);cursor:pointer;padding:4px 0}
+details.tbl .stat{margin-top:6px}
+.stat tr.ind td:first-child{padding-left:16px}
+.stat tr.ind td{padding-top:4px;padding-bottom:4px}
+.stat tr.ind td small{display:inline;margin-left:4px}
+.anahead{position:sticky;top:0;z-index:5}
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1 1 auto;border:0;background:none;padding:10px 6px 8px;font-size:14px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--brand);border-bottom-color:var(--brand)}
+.tabs button[data-tab="unmarked"]{color:var(--warn)}
+.tabs button[data-tab="unmarked"].on{border-bottom-color:var(--warn)}
+.warnlink{display:block;width:100%;text-align:left;font-weight:600;color:var(--warn);background:#fef2f2;border-color:#fca5a5}
 /* Screen 2 */
 .card.status{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:5px 10px;margin-bottom:8px}
 .shots{min-width:78px;min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:#fff;font-weight:700;font-size:15px;display:flex;align-items:baseline;justify-content:center;gap:4px;line-height:32px}
@@ -181,11 +216,14 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 
 <!-- Screen 3: match analysis -->
 <section id="screen3" class="hidden">
-  <header class="bar">
-    <button type="button" id="anaBackBtn">‹ Matches</button>
-    <div class="title" id="anaTitle"></div>
-    <button type="button" id="anaChartBtn">Chart</button>
-  </header>
+  <div class="anahead">
+    <header class="bar">
+      <button type="button" id="anaBackBtn">‹ Matches</button>
+      <div class="title" id="anaTitle"></div>
+      <button type="button" id="anaChartBtn">Chart</button>
+    </header>
+    <nav id="anaTabs" class="tabs" role="tablist"></nav>
+  </div>
   <main id="anaBody"></main>
 </section>
 
@@ -208,7 +246,7 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 
   var KEY = 'tennisStats.v1';
   // Keep in sync with CACHE in sw.js so phones pick up the new version.
-  var APP_VERSION = 'v4';
+  var APP_VERSION = 'v5';
   var FAULT_TYPES = ['Net', 'Wide', 'Long'];
   var RESULT_TYPES = ['Winner', 'FE', 'UFE'];
   var RESULT_NAMES = { Winner: 'Winner', FE: 'Forced Error', UFE: 'Unforced Error' };
@@ -980,60 +1018,303 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
   var anaId = null;
   var SHOT_ORDER = ['FH', 'BH', 'Volley', 'Drop', 'Overhead'];
 
+  var LOCS = ['Net', 'Wide', 'Long'];
+  var RALLY_BUCKETS = ['1–4', '5–8', '9+'];
+
   function analyze(m) {
+    function locs() { return { Net: 0, Wide: 0, Long: 0, '': 0 }; }
     function blank() {
-      return { won: 0, winners: 0, aces: 0, ufe: 0, df: 0, fe: 0, returnFE: 0, returnUFE: 0, returnWin: 0, servicePts: 0, unreturned: 0, winBy: {}, errBy: {} };
+      return {
+        won: 0, winners: 0, aces: 0, ufe: 0, df: 0, fe: 0, returnFE: 0, returnUFE: 0, returnWin: 0,
+        servicePts: 0, unreturned: 0, winBy: {}, errBy: {},
+        firstIn: 0, firstPts: 0, firstWon: 0, secondPts: 0, secondWon: 0, retPts: 0, retWon: 0,
+        lets1: 0, lets2: 0, letPts: 0, fault1: locs(), fault2: locs(),
+        sv: { first: { won: 0, lost: 0, ace: 0, unret: 0, rally: 0 }, second: { won: 0, lost: 0, ace: 0, unret: 0, rally: 0 }, df: { won: 0, lost: 0 } },
+        ret: { first: { win: 0, err: 0, lost: 0 }, second: { win: 0, err: 0, lost: 0 } },
+        errLoc: { Net: { u: 0, f: 0 }, Wide: { u: 0, f: 0 }, Long: { u: 0, f: 0 } }, errNoLoc: 0
+      };
     }
-    var s = { 1: blank(), 2: blank() }, unmarked = [];
+    var s = { 1: blank(), 2: blank() }, unmarked = [], seq = [];
+    var rally = [{ 1: 0, 2: 0 }, { 1: 0, 2: 0 }, { 1: 0, 2: 0 }], rallyPts = 0, rallyWithShots = 0;
     function addWin(p, key) { s[p].winBy[key] = (s[p].winBy[key] || 0) + 1; }
     function addErr(p, key, kind) {
       var e = s[p].errBy[key] || (s[p].errBy[key] = { u: 0, f: 0 });
       e[kind]++;
     }
+    function faultLoc(t) { return LOCS.indexOf(t) >= 0 ? t : ''; }
     m.points.forEach(function (p, i) {
-      var srv = p.server, rcv = other(srv);
+      var srv = p.server, rcv = other(srv), w = null;
       if (srv) s[srv].servicePts++;
       if (srv && p.serveOutcome === 'Ace') {
-        s[srv].aces++; s[srv].winners++; addWin(srv, 'Ace'); s[srv].won++;
+        s[srv].aces++; s[srv].winners++; addWin(srv, 'Ace'); s[srv].won++; w = srv;
       } else if (srv && p.serveOutcome === 'Unreturned') {
-        s[srv].unreturned++; s[rcv].fe++; s[rcv].returnFE++; addErr(rcv, 'Return', 'f'); s[srv].won++;
+        s[srv].unreturned++; s[rcv].fe++; s[rcv].returnFE++; addErr(rcv, 'Return', 'f'); s[srv].won++; w = srv;
       } else if (srv && p.serveOutcome === 'Double Fault') {
-        s[srv].df++; s[srv].ufe++; addErr(srv, 'Double fault', 'u'); s[rcv].won++;
+        s[srv].df++; s[srv].ufe++; addErr(srv, 'Double fault', 'u'); s[rcv].won++; w = rcv;
       } else if (p.resultPlayer && p.resultType) {
         var x = p.resultPlayer, shot = p.shot || 'Shot not marked';
         // A rally point ending on shot 2 by the returner is listed as "Return", not by its shot.
         var isReturn = srv && !p.serveOutcome && x === rcv && +p.rallyShots === 2;
         if (isReturn) shot = 'Return';
-        if (p.resultType === 'Winner') { s[x].winners++; addWin(x, shot); s[x].won++; if (isReturn) s[x].returnWin++; }
+        if (p.resultType === 'Winner') { s[x].winners++; addWin(x, shot); s[x].won++; if (isReturn) s[x].returnWin++; w = x; }
         else {
-          if (p.resultType === 'FE') { s[x].fe++; addErr(x, shot, 'f'); if (isReturn) s[x].returnFE++; }
-          else { s[x].ufe++; addErr(x, shot, 'u'); if (isReturn) s[x].returnUFE++; }
-          s[other(x)].won++;
+          var kind = p.resultType === 'FE' ? 'f' : 'u';
+          if (kind === 'f') { s[x].fe++; if (isReturn) s[x].returnFE++; }
+          else { s[x].ufe++; if (isReturn) s[x].returnUFE++; }
+          addErr(x, shot, kind);
+          if (s[x].errLoc[p.errorType]) s[x].errLoc[p.errorType][kind]++; else s[x].errNoLoc++;
+          s[other(x)].won++; w = other(x);
         }
       } else {
         unmarked.push(i);
       }
+      seq.push(w);
+
+      if (srv) {
+        var st = s[srv], df = p.serveOutcome === 'Double Fault';
+        var f1 = !!p.fault1 || df, f2 = !!p.fault2 || df, l1 = +p.lets1 || 0, l2 = +p.lets2 || 0;
+        st.lets1 += l1; st.lets2 += l2;
+        if (l1 + l2) st.letPts++;
+        // A double fault is two faults: one on the 1st serve and one on the 2nd.
+        if (f1) st.fault1[faultLoc(p.fault1Type)]++;
+        if (f2) st.fault2[faultLoc(p.fault2Type)]++;
+        if (!f1) st.firstIn++;
+        if (w) {
+          if (f1) { st.secondPts++; if (w === srv) st.secondWon++; }
+          else { st.firstPts++; if (w === srv) st.firstWon++; }
+          s[rcv].retPts++; if (w === rcv) s[rcv].retWon++;
+          // Donut breakdowns (counted points only). 2nd serve = 2nd serve in; a double fault is its own group.
+          var grp = st.sv[df ? 'df' : f1 ? 'second' : 'first'];
+          grp[w === srv ? 'won' : 'lost']++;
+          if (!df) grp[p.serveOutcome === 'Ace' ? 'ace' : p.serveOutcome === 'Unreturned' ? 'unret' : 'rally']++;
+          // Return: points against a 2nd serve include the server's double faults.
+          var rt = s[rcv].ret[f1 ? 'second' : 'first'];
+          if (w === srv) rt.lost++;
+          else if (!p.serveOutcome && p.resultType === 'Winner') rt.win++;
+          else rt.err++;
+        }
+      }
+      // Rally length: rally points only (no Ace / Unreturned / Double fault) that have a shot count.
+      if (w && !p.serveOutcome) {
+        rallyPts++;
+        var n = +p.rallyShots;
+        if (n > 0) { rally[n <= 4 ? 0 : n <= 8 ? 1 : 2][w]++; rallyWithShots++; }
+      }
     });
-    return { s: s, unmarked: unmarked };
+    return { s: s, unmarked: unmarked, seq: seq, rally: rally, rallyPts: rallyPts, rallyWithShots: rallyWithShots };
+  }
+
+  // ---------- Charts (plain SVG) ----------
+  // Player 1 = "my player". Shades: d = dark, b = base, l = light.
+  var PCOL = { 1: { d: '#1e3a8a', b: '#2563eb', l: '#93c5fd' }, 2: { d: '#9a3412', b: '#f97316', l: '#fdba74' }, g: '#cbd5e1' };
+  var CW = 340;
+  function rnd(n) { return Math.round(n * 10) / 10; }
+  function pct(n, d) { return d ? Math.round(100 * n / d) : 0; }
+  function hit(tip, cls) { return ' class="hit' + (cls ? ' ' + cls : '') + '" data-tip="' + esc(tip) + '"'; }
+  function txt(x, y, s, anchor, cls, color) {
+    return '<text x="' + rnd(x) + '" y="' + rnd(y) + '"' + (anchor && anchor !== 'start' ? ' text-anchor="' + anchor + '"' : '') +
+      (cls ? ' class="' + cls + '"' : '') + (color ? ' style="fill:' + color + '"' : '') + '>' + esc(s) + '</text>';
+  }
+  function svg(h, body) {
+    return '<svg class="chart" viewBox="0 0 ' + CW + ' ' + Math.ceil(h) + '" role="img">' + body + '</svg>';
+  }
+  function shortName(s) { return s.length > 10 ? s.slice(0, 9) + '…' : s; }
+  function niceStep(x) {
+    var c = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000];
+    for (var i = 0; i < c.length; i++) if (c[i] >= x) return c[i];
+    return c[c.length - 1];
+  }
+  function segFill(sg) { return sg.sh === 'g' ? PCOL.g : PCOL[sg.p][sg.sh]; }
+
+  // Horizontal bars. rows: [{label, bars: [{tip, end, segs: [{v, p, sh, tip, long}]}]}];
+  // max = value of a full-width bar. Each bar lane is tappable; each segment has its own tip.
+  function hbars(rows, max, o) {
+    o = o || {};
+    var LX = o.labelW || 84, EW = o.endW || 40, BW = CW - LX - EW, BH = 15, G = 3, RG = 10, y = 2, h = '';
+    max = max || 1;
+    rows.forEach(function (r) {
+      var nb = r.bars.length, rh = nb * BH + (nb - 1) * G;
+      h += txt(0, y + rh / 2 + 4, r.label, 'start', 'lab', r.color);
+      r.bars.forEach(function (b, j) {
+        var by = y + j * (BH + G), x = LX;
+        h += '<rect' + hit(b.tip, 'lane') + ' x="' + LX + '" y="' + by + '" width="' + (BW + EW) + '" height="' + BH + '" fill="transparent"/>';
+        var multi = b.segs.filter(function (sg) { return sg.v; }).length > 1;
+        b.segs.forEach(function (sg) {
+          if (!sg.v) return;
+          var w = sg.v / max * BW, light = sg.sh === 'l' || sg.sh === 'g';
+          h += '<rect' + hit(sg.tip) + ' x="' + rnd(x) + '" y="' + by + '" width="' + rnd(Math.max(w, 1)) + '" height="' + BH + '" fill="' + segFill(sg) + '"/>';
+          // Stacked bars label each part inside; single bars only show the end label.
+          var lab = sg.long && w >= sg.long.length * 6 + 6 ? sg.long : String(sg.v);
+          if (multi && w >= lab.length * 6 + 5) h += txt(x + w / 2, by + BH - 4, lab, 'middle', light ? 'ind' : 'in');
+          x += w;
+        });
+        if (b.end !== '') h += txt(x + 4, by + BH - 4, b.end, 'start', 'end');
+      });
+      y += rh + RG;
+    });
+    return svg(y - RG + 3, h);
+  }
+
+  function arcPath(cx, cy, r0, r1, a0, a1) {
+    // Full ring: two half circles each way (the inner one runs backwards to cut the hole).
+    if (a1 - a0 > 2 * Math.PI - 0.001) {
+      return 'M' + cx + ' ' + (cy - r1) + 'A' + r1 + ' ' + r1 + ' 0 1 1 ' + cx + ' ' + (cy + r1) + 'A' + r1 + ' ' + r1 + ' 0 1 1 ' + cx + ' ' + (cy - r1) + 'Z' +
+        'M' + cx + ' ' + (cy - r0) + 'A' + r0 + ' ' + r0 + ' 0 1 0 ' + cx + ' ' + (cy + r0) + 'A' + r0 + ' ' + r0 + ' 0 1 0 ' + cx + ' ' + (cy - r0) + 'Z';
+    }
+    var large = a1 - a0 > Math.PI ? 1 : 0;
+    function pt(r, a) { return rnd(cx + r * Math.sin(a)) + ' ' + rnd(cy - r * Math.cos(a)); }
+    return 'M' + pt(r1, a0) + 'A' + r1 + ' ' + r1 + ' 0 ' + large + ' 1 ' + pt(r1, a1) +
+      'L' + pt(r0, a1) + 'A' + r0 + ' ' + r0 + ' 0 ' + large + ' 0 ' + pt(r0, a0) + 'Z';
+  }
+
+  // Outer ring = points won per player; inner ring = how they were won.
+  function donutChart(s, nm) {
+    var tot = s[1].won + s[2].won, cx = 92, cy = 96, h = '';
+    function ring(list, r0, r1) {
+      var a = 0;
+      list.forEach(function (it) {
+        if (!it.v) return;
+        var a1 = a + it.v / tot * 2 * Math.PI;
+        h += '<path' + hit(it.tip) + ' d="' + arcPath(cx, cy, r0, r1, a, a1) + '" fill="' + PCOL[it.p][it.sh] + '"/>';
+        a = a1;
+      });
+    }
+    if (!tot) {
+      h += '<circle cx="' + cx + '" cy="' + cy + '" r="68" fill="none" stroke="' + PCOL.g + '" stroke-width="48"/>';
+    } else {
+      var outer = [], inner = [];
+      [1, 2].forEach(function (p) {
+        var o = other(p);
+        outer.push({ p: p, sh: 'b', v: s[p].won, tip: nm[p] + ' won ' + s[p].won + ' of ' + tot + ' points (' + pct(s[p].won, tot) + '%)' });
+        inner.push(
+          { p: p, sh: 'b', v: s[p].winners, tip: nm[p] + ': ' + s[p].winners + ' winners (' + pct(s[p].winners, s[p].won) + '% of points won)' },
+          { p: p, sh: 'l', v: s[o].fe, tip: nm[p] + ': ' + s[o].fe + ' points from ' + nm[o] + '\'s forced errors (' + pct(s[o].fe, s[p].won) + '%)' },
+          { p: p, sh: 'd', v: s[o].ufe, tip: nm[p] + ': ' + s[o].ufe + ' points from ' + nm[o] + '\'s unforced errors (' + pct(s[o].ufe, s[p].won) + '%)' });
+      });
+      ring(outer, 70, 92);
+      ring(inner, 44, 67);
+    }
+    h += txt(cx, cy + 4, tot, 'middle', 'big') + txt(cx, cy + 18, 'points', 'middle', 'axis');
+    var y = 24;
+    [1, 2].forEach(function (p) {
+      var o = other(p), on = shortName(nm[o]);
+      h += txt(198, y, shortName(nm[p]) + ' ' + s[p].won + ' (' + pct(s[p].won, tot) + '%)', 'start', 'nm', PCOL[p].d);
+      [['b', s[p].winners + ' winners'], ['l', s[o].fe + ' ' + on + ' FE'], ['d', s[o].ufe + ' ' + on + ' UFE']].forEach(function (r, j) {
+        var yy = y + 18 + j * 16;
+        h += '<rect x="200" y="' + (yy - 9) + '" width="10" height="10" rx="2" fill="' + PCOL[p][r[0]] + '"/>' + txt(215, yy, r[1]);
+      });
+      y += 94;
+    });
+    return svg(192, h);
+  }
+
+  // One-ring donut per player, side by side. build(p) returns {segs: [{v, col, name, tip}], big, small};
+  // under each donut a list shows every slice with its count and %.
+  var LOST = '#cbd5e1';
+  function simplePair(nm, build) {
+    var h = '', r0 = 36, r1 = 56, cy = 76, rows = 0;
+    [1, 2].forEach(function (p, i) {
+      var cx = 85 + i * 170, d = build(p), tot = 0, a = 0, y = cy + r1 + 20;
+      d.segs.forEach(function (sg) { tot += sg.v; });
+      rows = Math.max(rows, d.segs.length);
+      h += txt(cx, 12, nm[p], 'middle', 'nm', PCOL[p].d);
+      if (!tot) {
+        h += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r0 + r1) / 2 + '" fill="none" stroke="#e2e8f0" stroke-width="' + (r1 - r0) + '"/>' +
+          txt(cx, cy + 4, 'none yet', 'middle', 'axis');
+      } else {
+        d.segs.forEach(function (sg) {
+          if (!sg.v) return;
+          var a1 = a + sg.v / tot * 2 * Math.PI;
+          h += '<path' + hit(sg.tip) + ' d="' + arcPath(cx, cy, r0, r1, a, a1) + '" fill="' + sg.col + '" stroke="#fff" stroke-width="1"/>';
+          a = a1;
+        });
+        h += txt(cx, cy + 4, d.big, 'middle', 'mid') + txt(cx, cy + 17, d.small, 'middle', 'axis');
+      }
+      d.segs.forEach(function (sg) {
+        h += '<rect x="' + (cx - 64) + '" y="' + (y - 9) + '" width="10" height="10" rx="2" fill="' + sg.col + '"/>' +
+          txt(cx - 50, y, sg.name) + txt(cx + 64, y, sg.v + (tot ? ' · ' + pct(sg.v, tot) + '%' : ''), 'end', 'end');
+        y += 15;
+      });
+    });
+    return svg(cy + r1 + 20 + rows * 15 - 8, h);
+  }
+
+  // Winners to the right of the center line, errors (UFE then FE) to the left.
+  function divergingChart(s, nm) {
+    var C = CW / 2, HW = 132, BH = 20, h = '', y = 16;
+    var max = Math.max(1, s[1].winners, s[2].winners, s[1].fe + s[1].ufe, s[2].fe + s[2].ufe), k = HW / max;
+    h += txt(C - 6, 10, '◀ Errors', 'end', 'axis') + txt(C + 6, 10, 'Winners ▶', 'start', 'axis');
+    [1, 2].forEach(function (p) {
+      var st = s[p], err = st.ufe + st.fe, by = y + 16;
+      h += txt(0, y + 10, nm[p], 'start', 'nm', PCOL[p].d);
+      h += '<rect' + hit(nm[p] + ': ' + st.winners + ' winners · ' + err + ' errors (' + st.ufe + ' UFE · ' + st.fe + ' FE)', 'lane') +
+        ' x="0" y="' + by + '" width="' + CW + '" height="' + BH + '" fill="transparent"/>';
+      var segs = [
+        { x: C, w: st.winners * k, sh: 'b', v: st.winners, tip: nm[p] + ': ' + st.winners + ' winners' },
+        { x: C - st.ufe * k, w: st.ufe * k, sh: 'd', v: st.ufe, tip: nm[p] + ': ' + st.ufe + ' unforced errors' },
+        { x: C - err * k, w: st.fe * k, sh: 'l', v: st.fe, tip: nm[p] + ': ' + st.fe + ' forced errors' }
+      ];
+      segs.forEach(function (sg) {
+        if (!sg.v) return;
+        h += '<rect' + hit(sg.tip) + ' x="' + rnd(sg.x) + '" y="' + by + '" width="' + rnd(sg.w) + '" height="' + BH + '" fill="' + PCOL[p][sg.sh] + '"/>';
+        if (sg.w >= String(sg.v).length * 6 + 5) h += txt(sg.x + sg.w / 2, by + BH - 6, sg.v, 'middle', sg.sh === 'l' ? 'ind' : 'in');
+      });
+      h += txt(C - err * k - 4, by + BH - 6, err, 'end', 'end') + txt(C + st.winners * k + 4, by + BH - 6, st.winners, 'start', 'end');
+      y += 48;
+    });
+    h += '<line x1="' + C + '" y1="14" x2="' + C + '" y2="' + (y - 8) + '" stroke="#64748b" stroke-width="1"/>';
+    return svg(y - 6, h);
+  }
+
+  // Cumulative points won by each player, point by point.
+  function momentumChart(seq, nm) {
+    var N = seq.length, X0 = 28, X1 = CW - 6, Y0 = 8, Y1 = 156, h = '';
+    var c = { 1: [0], 2: [0] }, a = 0, b = 0;
+    seq.forEach(function (w) { if (w === 1) a++; if (w === 2) b++; c[1].push(a); c[2].push(b); });
+    var step = niceStep(Math.max(a, b, 1) / 4), top = Math.max(step, Math.ceil(Math.max(a, b, 1) / step) * step);
+    function X(i) { return X0 + (X1 - X0) * i / N; }
+    function Y(v) { return Y1 - (Y1 - Y0) * v / top; }
+    for (var v = 0; v <= top; v += step) {
+      h += '<line x1="' + X0 + '" y1="' + rnd(Y(v)) + '" x2="' + X1 + '" y2="' + rnd(Y(v)) + '" stroke="#e2e8f0"/>' + txt(X0 - 4, Y(v) + 3.5, v, 'end', 'axis');
+    }
+    var xs = niceStep(N / 6);
+    for (var i = 0; i <= N; i += xs) h += txt(X(i), Y1 + 13, i, 'middle', 'axis');
+    h += txt(X1, Y1 + 25, 'Point #', 'end', 'axis');
+    [1, 2].forEach(function (p) {
+      h += '<polyline fill="none" stroke="' + PCOL[p].b + '" stroke-width="2.5" stroke-linejoin="round" points="' +
+        c[p].map(function (v, i) { return rnd(X(i)) + ',' + rnd(Y(v)); }).join(' ') + '"/>';
+    });
+    var cw = (X1 - X0) / N;
+    seq.forEach(function (w, i) {
+      var tip = 'Point ' + (i + 1) + ' · ' + (w ? nm[w] + ' won' : 'not counted') + ' · ' + nm[1] + ' ' + c[1][i + 1] + ' – ' + nm[2] + ' ' + c[2][i + 1];
+      h += '<rect' + hit(tip, 'lane') + ' x="' + rnd(X(i + 0.5) - cw / 2) + '" y="' + Y0 + '" width="' + rnd(cw) + '" height="' + (Y1 - Y0) + '" fill="transparent"/>';
+    });
+    return svg(Y1 + 30, h);
   }
 
   function renderAnalysis(m) {
     var a = analyze(m), s = a.s;
-    var n1 = esc(firstName(m.p1)), n2 = esc(firstName(m.p2));
-    $('anaTitle').textContent = firstName(m.p1) + ' vs ' + firstName(m.p2);
+    var nm = { 1: firstName(m.p1), 2: firstName(m.p2) };
+    var n1 = esc(nm[1]), n2 = esc(nm[2]);
+    $('anaTitle').textContent = nm[1] + ' vs ' + nm[2];
 
     var head = '<thead><tr><th></th><th>' + n1 + '</th><th>' + n2 + '</th></tr></thead>';
+    // v1/v2: a number, or {v: number to compare, t: text to show}.
     // better: 1 = higher is better, -1 = lower is better, 0 = no highlight
     function tr(label, v1, v2, better, cls, sub1, sub2) {
+      v1 = v1 !== null && typeof v1 === 'object' ? v1 : { v: v1, t: v1 };
+      v2 = v2 !== null && typeof v2 === 'object' ? v2 : { v: v2, t: v2 };
       var c1 = '', c2 = '';
-      if (better && v1 !== v2) {
-        var firstBest = better > 0 ? v1 > v2 : v1 < v2;
+      if (better && v1.v !== v2.v) {
+        var firstBest = better > 0 ? v1.v > v2.v : v1.v < v2.v;
         c1 = firstBest ? ' class="best"' : ''; c2 = firstBest ? '' : ' class="best"';
       }
       return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + label + '</td>' +
-        '<td' + c1 + '>' + v1 + (sub1 ? '<small>' + sub1 + '</small>' : '') + '</td>' +
-        '<td' + c2 + '>' + v2 + (sub2 ? '<small>' + sub2 + '</small>' : '') + '</td></tr>';
+        '<td' + c1 + '>' + v1.t + (sub1 ? '<small>' + sub1 + '</small>' : '') + '</td>' +
+        '<td' + c2 + '>' + v2.t + (sub2 ? '<small>' + sub2 + '</small>' : '') + '</td></tr>';
     }
+    function pctCell(n, d) { return d ? { v: pct(n, d), t: pct(n, d) + '%' } : { v: -1, t: '–' }; }
+    function frac(n, d) { return d ? n + '/' + d : ''; }
     // items: [count, singular, plural]; zero counts are left out.
     function incl(items) {
       var parts = items.filter(function (it) { return it[0]; }).map(function (it) {
@@ -1044,62 +1325,334 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
     function card(title, body, note) {
       return '<div class="card"><h2>' + title + '</h2>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div>';
     }
+    function table(rows) { return '<table class="stat">' + head + '<tbody>' + rows + '</tbody></table>'; }
+    // tbl = '' means the numbers are already shown in the card (no "Show table").
+    function chartCard(title, charts, tbl, note) {
+      return card(title, charts + (charts.indexOf('class="tip"') < 0 ? '<p class="tip">Tap the chart for exact numbers.</p>' : '') +
+        (tbl ? '<details class="tbl"><summary>Show table</summary>' + tbl + '</details>' : ''), note);
+    }
+    function sub(t) { return '<h3 class="chart-h">' + t + '</h3>'; }
+    // Legend swatch: one color, or the same shade for both players (left half = Player 1).
+    function sw(sh) {
+      var bg = sh === 'g' ? PCOL.g : 'linear-gradient(90deg,' + PCOL[1][sh] + ' 50%,' + PCOL[2][sh] + ' 50%)';
+      return '<i style="background:' + bg + '"></i>';
+    }
+    function legend(items) {
+      return '<div class="legend">' + items.map(function (it) { return '<span>' + it[0] + esc(it[1]) + '</span>'; }).join('') + '</div>';
+    }
+    var players = [['<i style="background:' + PCOL[1].b + '"></i>', nm[1]], ['<i style="background:' + PCOL[2].b + '"></i>', nm[2]]];
+    function locShade(L) { return L === 'Net' ? 'd' : L === 'Wide' ? 'b' : L === 'Long' ? 'l' : 'g'; }
+    function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+    var SHORT = { 'Shot not marked': 'Not marked', 'Double fault': 'Dbl fault', Overhead: 'Overhead' };
 
     var marked = m.points.length - a.unmarked.length;
     var totW = s[1].winners + s[2].winners, totF = s[1].fe + s[2].fe, totU = s[1].ufe + s[2].ufe;
-    var h = '';
-    h += card('Summary', '<table class="stat">' + head + '<tbody>' +
-      tr('Points won', s[1].won, s[2].won, 1, 'lead') +
-      tr('Winners', s[1].winners, s[2].winners, 1, 'lead',
-        incl([[s[1].aces, 'ace', 'aces'], [s[1].returnWin, 'return', 'returns']]),
-        incl([[s[2].aces, 'ace', 'aces'], [s[2].returnWin, 'return', 'returns']])) +
-      tr('Errors', s[1].ufe + s[1].fe, s[2].ufe + s[2].fe, -1, 'lead') +
-      tr('Unforced', s[1].ufe, s[2].ufe, -1, '',
-        incl([[s[1].df, 'DF', 'DF'], [s[1].returnUFE, 'return', 'returns']]),
-        incl([[s[2].df, 'DF', 'DF'], [s[2].returnUFE, 'return', 'returns']])) +
-      tr('Forced', s[1].fe, s[2].fe, -1, '',
-        incl([[s[1].returnFE, 'return', 'returns']]), incl([[s[2].returnFE, 'return', 'returns']])) +
-      '</tbody></table>',
+    var tab = { ov: '', shots: '', serve: '', unmarked: '' };
+
+    // Summary: double donut
+    tab.ov += chartCard('Summary', sub('How points were won') + donutChart(s, nm) +
+      legend([[sw('b'), 'Winners'], [sw('l'), 'Opponent FE'], [sw('d'), 'Opponent UFE']]),
+      table(
+        tr('Points won', s[1].won, s[2].won, 1, 'lead') +
+        tr('Winners', s[1].winners, s[2].winners, 1, 'lead',
+          incl([[s[1].aces, 'ace', 'aces'], [s[1].returnWin, 'return', 'returns']]),
+          incl([[s[2].aces, 'ace', 'aces'], [s[2].returnWin, 'return', 'returns']])) +
+        tr('Errors', s[1].ufe + s[1].fe, s[2].ufe + s[2].fe, -1, 'lead') +
+        tr('Unforced', s[1].ufe, s[2].ufe, -1, '',
+          incl([[s[1].df, 'DF', 'DF'], [s[1].returnUFE, 'return', 'returns']]),
+          incl([[s[2].df, 'DF', 'DF'], [s[2].returnUFE, 'return', 'returns']])) +
+        tr('Forced', s[1].fe, s[2].fe, -1, '',
+          incl([[s[1].returnFE, 'return', 'returns']]), incl([[s[2].returnFE, 'return', 'returns']]))),
       'Each point counts in exactly one category: Ace → server Winner · Unreturned → returner Forced Error · ' +
       'Double fault → server Unforced Error · Rally → the Winner / FE / UFE marked ' +
       '(a returner\'s winner or miss on shot 2 is listed by shot as "Return").<br>' +
       marked + ' of ' + m.points.length + ' points counted = ' + totW + ' winners + ' + totF + ' forced + ' + totU + ' unforced errors.');
 
-    h += card('Serve', '<table class="stat">' + head + '<tbody>' +
-      tr('Service points', s[1].servicePts, s[2].servicePts, 0) +
-      tr('Aces', s[1].aces, s[2].aces, 1) +
-      tr('Unreturned serves', s[1].unreturned, s[2].unreturned, 1) +
-      tr('Double faults', s[1].df, s[2].df, -1) +
-      '</tbody></table>',
-      'Serve outcomes for reference. Unreturned serves are not winners — they are counted once, as the returner\'s forced error.');
+    // Winners vs errors: diverging bar
+    tab.ov += chartCard('Winners vs errors', divergingChart(s, nm) +
+      legend([[sw('b'), 'Winners'], [sw('d'), 'UFE'], [sw('l'), 'FE']]),
+      table(
+        tr('Winners', s[1].winners, s[2].winners, 1, 'lead') +
+        tr('Errors', s[1].ufe + s[1].fe, s[2].ufe + s[2].fe, -1, 'lead') +
+        tr('Unforced', s[1].ufe, s[2].ufe, -1, 'sub') +
+        tr('Forced', s[1].fe, s[2].fe, -1, 'sub') +
+        tr('Winners − errors', s[1].winners - s[1].ufe - s[1].fe, s[2].winners - s[2].ufe - s[2].fe, 1)));
 
+    // Winners / errors by shot: grouped bars (errors stacked UFE + FE)
+    function shotKeys(keys, get) { return keys.filter(function (k) { return get(1, k) || get(2, k); }); }
     function shotRows(keys, get) {
-      return keys.filter(function (k) { return get(1, k).n || get(2, k).n; }).map(function (k) {
+      return keys.map(function (k) {
         var c1 = get(1, k), c2 = get(2, k);
         return tr(esc(k), c1.n, c2.n, 0, '', c1.sub, c2.sub);
       }).join('');
     }
-    var winRows = shotRows(SHOT_ORDER.concat(['Return', 'Ace', 'Shot not marked']), function (p, k) {
-      return { n: s[p].winBy[k] || 0, sub: '' };
-    });
-    h += card('Winners by shot', winRows ? '<table class="stat">' + head + '<tbody>' + winRows + '</tbody></table>' : '<p class="note">No winners yet.</p>');
+    var winKeys = shotKeys(SHOT_ORDER.concat(['Return', 'Ace', 'Shot not marked']), function (p, k) { return s[p].winBy[k]; });
+    if (winKeys.length) {
+      var winMax = 0;
+      var winBars = winKeys.map(function (k) {
+        return { label: SHORT[k] || k, bars: [1, 2].map(function (p) {
+          var v = s[p].winBy[k] || 0, tip = nm[p] + ' · ' + k + ': ' + plural(v, 'winner', 'winners') + ' (' + pct(v, s[p].winners) + '% of ' + nm[p] + '\'s winners)';
+          winMax = Math.max(winMax, v);
+          return { tip: tip, end: String(v), segs: [{ v: v, p: p, sh: 'b', tip: tip }] };
+        }) };
+      });
+      tab.shots += chartCard('Winners by shot', hbars(winBars, winMax) + legend(players),
+        table(shotRows(winKeys, function (p, k) { return { n: s[p].winBy[k] || 0, sub: '' }; })));
+    } else {
+      tab.shots += card('Winners by shot', '<p class="note">No winners yet.</p>');
+    }
 
-    var errRows = shotRows(SHOT_ORDER.concat(['Return', 'Double fault', 'Shot not marked']), function (p, k) {
-      var e = s[p].errBy[k] || { u: 0, f: 0 };
-      var parts = [];
-      if (e.u) parts.push(e.u + ' UFE');
-      if (e.f) parts.push(e.f + ' FE');
-      return { n: e.u + e.f, sub: e.u && e.f ? parts.join(' · ') : (parts[0] || '').replace(/^\d+ /, '') };
+    function errOf(p, k) { return s[p].errBy[k] || { u: 0, f: 0 }; }
+    var errKeys = shotKeys(SHOT_ORDER.concat(['Return', 'Double fault', 'Shot not marked']), function (p, k) { var e = errOf(p, k); return e.u + e.f; });
+    if (errKeys.length) {
+      var errMax = 0;
+      var errBars = errKeys.map(function (k) {
+        return { label: SHORT[k] || k, bars: [1, 2].map(function (p) {
+          var e = errOf(p, k), n = e.u + e.f, all = s[p].ufe + s[p].fe;
+          errMax = Math.max(errMax, n);
+          return {
+            tip: nm[p] + ' · ' + k + ': ' + plural(n, 'error', 'errors') + ' (' + e.u + ' UFE · ' + e.f + ' FE) — ' + pct(n, all) + '% of ' + nm[p] + '\'s errors',
+            end: String(n),
+            segs: [
+              { v: e.u, p: p, sh: 'd', tip: nm[p] + ' · ' + k + ': ' + e.u + ' unforced (of ' + n + ' errors)' },
+              { v: e.f, p: p, sh: 'l', tip: nm[p] + ' · ' + k + ': ' + e.f + ' forced (of ' + n + ' errors)' }
+            ]
+          };
+        }) };
+      });
+      tab.shots += chartCard('Errors by shot', hbars(errBars, errMax) + legend(players.concat([[sw('d'), 'UFE'], [sw('l'), 'FE']])),
+        table(shotRows(errKeys, function (p, k) {
+          var e = errOf(p, k), parts = [];
+          if (e.u) parts.push(e.u + ' UFE');
+          if (e.f) parts.push(e.f + ' FE');
+          return { n: e.u + e.f, sub: e.u && e.f ? parts.join(' · ') : (parts[0] || '').replace(/^\d+ /, '') };
+        })));
+    } else {
+      tab.shots += card('Errors by shot', '<p class="note">No errors yet.</p>');
+    }
+
+    // Error location (rally FE / UFE only): one stacked bar per player
+    function locTotal(p) { return LOCS.reduce(function (t, L) { return t + s[p].errLoc[L].u + s[p].errLoc[L].f; }, 0); }
+    var locMax = Math.max(locTotal(1), locTotal(2));
+    var locBars = [1, 2].map(function (p) {
+      var tot = locTotal(p);
+      return { label: shortName(nm[p]), color: PCOL[p].d, bars: [{
+        tip: nm[p] + ': ' + plural(tot, 'rally error', 'rally errors') + ' with a location',
+        end: String(tot),
+        segs: LOCS.map(function (L) {
+          var e = s[p].errLoc[L], v = e.u + e.f;
+          return { v: v, p: p, sh: locShade(L), long: L + ' ' + v,
+            tip: nm[p] + ' · ' + L + ': ' + v + ' (' + e.u + ' UFE · ' + e.f + ' FE) — ' + pct(v, tot) + '%' };
+        })
+      }] };
     });
-    h += card('Errors by shot', errRows ? '<table class="stat">' + head + '<tbody>' + errRows + '</tbody></table>' : '<p class="note">No errors yet.</p>');
+    var noLoc = s[1].errNoLoc + s[2].errNoLoc;
+    tab.shots += chartCard('Error location', hbars(locBars, locMax, { labelW: 70 }) +
+      legend([[sw('d'), 'Net'], [sw('b'), 'Wide'], [sw('l'), 'Long']]),
+      table(LOCS.map(function (L) {
+        var e1 = s[1].errLoc[L], e2 = s[2].errLoc[L];
+        return tr(L, e1.u + e1.f, e2.u + e2.f, -1, '', incl([[e1.u, 'UFE', 'UFE'], [e1.f, 'FE', 'FE']]).replace('incl. ', ''),
+          incl([[e2.u, 'UFE', 'UFE'], [e2.f, 'FE', 'FE']]).replace('incl. ', ''));
+      }).join('')),
+      'Rally forced and unforced errors only (serve faults are in "Serve faults &amp; lets").' +
+      (noLoc ? ' ' + plural(noLoc, 'rally error has', 'rally errors have') + ' no location and ' + (noLoc === 1 ? 'is' : 'are') + ' not shown.' : ''));
+
+    // ---- Serve tab: simple one-ring donuts, one question per pair (one donut per player) ----
+    var donutTip = '<p class="tip">Tap a ring for details.</p>';
+    function of(v, t) { return v + ' of ' + t + ' (' + pct(v, t) + '%)'; }
+    // Two-slice donut: good part in the player's color, the rest grey.
+    function yesNo(p, label, yes, all, yesName, noName, small) {
+      return { big: all ? pct(yes, all) + '%' : '', small: small, segs: [
+        { v: yes, col: PCOL[p].b, name: yesName, tip: nm[p] + ' · ' + label + ': ' + yesName.toLowerCase() + ' ' + of(yes, all) },
+        { v: all - yes, col: LOST, name: noName, tip: nm[p] + ' · ' + label + ': ' + noName.toLowerCase() + ' ' + of(all - yes, all) }
+      ] };
+    }
+    function byServe(p, key) { return s[p].sv.first[key] + s[p].sv.second[key]; }
+    function serveSplit(p, key) {
+      var a1 = s[p].sv.first[key], a2 = s[p].sv.second[key];
+      return a1 + a2 ? '1st ' + a1 + ' · 2nd ' + a2 : '';
+    }
+
+    // Serve %: 1st serve in, won on 1st, won on 2nd
+    tab.serve += chartCard('Serve',
+      sub('1st serve in') + simplePair(nm, function (p) {
+        return yesNo(p, '1st serve', s[p].firstIn, s[p].servicePts, 'In', 'Fault', 'in');
+      }) +
+      sub('Points won on 1st serve') + simplePair(nm, function (p) {
+        return yesNo(p, 'on 1st serve', s[p].firstWon, s[p].firstPts, 'Won', 'Lost', 'won');
+      }) +
+      sub('Points won on 2nd serve') + simplePair(nm, function (p) {
+        return yesNo(p, 'on 2nd serve', s[p].secondWon, s[p].secondPts, 'Won', 'Lost', 'won');
+      }) + donutTip,
+      table(
+        tr('Service points', s[1].servicePts, s[2].servicePts, 0) +
+        tr('1st serve in', pctCell(s[1].firstIn, s[1].servicePts), pctCell(s[2].firstIn, s[2].servicePts), 1, '',
+          frac(s[1].firstIn, s[1].servicePts), frac(s[2].firstIn, s[2].servicePts)) +
+        tr('Won on 1st serve', pctCell(s[1].firstWon, s[1].firstPts), pctCell(s[2].firstWon, s[2].firstPts), 1, '',
+          frac(s[1].firstWon, s[1].firstPts), frac(s[2].firstWon, s[2].firstPts)) +
+        tr('Won on 2nd serve', pctCell(s[1].secondWon, s[1].secondPts), pctCell(s[2].secondWon, s[2].secondPts), 1, '',
+          frac(s[1].secondWon, s[1].secondPts), frac(s[2].secondWon, s[2].secondPts))),
+      '1st serve in uses every service point. Points won on 1st / 2nd serve use counted points; 2nd serve includes double faults.');
+
+    // How serve points ended
+    tab.serve += chartCard('How serve points ended', simplePair(nm, function (p) {
+      var list = [['Ace', s[p].aces, PCOL[p].d], ['Unreturned', s[p].unreturned, PCOL[p].b],
+        ['Rally', byServe(p, 'rally'), PCOL[p].l], ['Double fault', s[p].df, LOST]];
+      var tot = list.reduce(function (t, x) { return t + x[1]; }, 0);
+      return { big: String(tot), small: 'points', segs: list.map(function (x) {
+        return { v: x[1], col: x[2], name: x[0], tip: nm[p] + ' serving · ' + x[0] + ': ' + of(x[1], tot) };
+      }) };
+    }) + donutTip,
+      table(
+        tr('Aces', s[1].aces, s[2].aces, 1, '', serveSplit(1, 'ace'), serveSplit(2, 'ace')) +
+        tr('Unreturned serves', s[1].unreturned, s[2].unreturned, 1, '', serveSplit(1, 'unret'), serveSplit(2, 'unret')) +
+        tr('Rally points', byServe(1, 'rally'), byServe(2, 'rally'), 0, '', serveSplit(1, 'rally'), serveSplit(2, 'rally')) +
+        tr('Double faults', s[1].df, s[2].df, -1)),
+      'Counted service points. Unreturned serves are not winners — they are counted once, as the returner\'s forced error.');
+
+    // Serve faults & lets: every fault is one instance (a double fault = a 1st-serve and a 2nd-serve fault)
+    var FLOCS = LOCS.concat(s[1].fault1[''] + s[1].fault2[''] + s[2].fault1[''] + s[2].fault2[''] ? [''] : []);
+    function faultTotal(p, key) { return LOCS.concat(['']).reduce(function (t, L) { return t + s[p][key][L]; }, 0); }
+    function faultDonut(key, label) {
+      return simplePair(nm, function (p) {
+        var tot = faultTotal(p, key);
+        return { big: String(tot), small: 'faults', segs: FLOCS.map(function (L) {
+          var sh = locShade(L), v = s[p][key][L];
+          return { v: v, col: sh === 'g' ? LOST : PCOL[p][sh], name: L || 'Not marked',
+            tip: nm[p] + ' · ' + label + ' · ' + (L || 'Not marked') + ': ' + of(v, tot) };
+        }) };
+      });
+    }
+    function faultRows(key, title, get) {
+      get = get || function (p, L) { return s[p][key][L]; };
+      var t1 = 0, t2 = 0, all = LOCS.concat(['']);
+      all.forEach(function (L) { t1 += get(1, L); t2 += get(2, L); });
+      var r = tr(title, t1, t2, -1, 'lead');
+      all.forEach(function (L) {
+        var v1 = get(1, L), v2 = get(2, L);
+        if (L || v1 || v2) r += tr(L || 'Not marked', v1, v2, -1, 'ind', t1 ? pct(v1, t1) + '%' : '', t2 ? pct(v2, t2) + '%' : '');
+      });
+      return r;
+    }
+    tab.serve += chartCard('Serve faults &amp; lets',
+      sub('1st-serve faults') + faultDonut('fault1', '1st-serve faults') +
+      sub('2nd-serve faults (double faults)') + faultDonut('fault2', '2nd-serve faults') + donutTip +
+      table(
+        faultRows('fault1', '1st-serve faults') +
+        faultRows('fault2', '2nd-serve faults') +
+        faultRows('', 'All faults', function (p, L) { return s[p].fault1[L] + s[p].fault2[L]; })) +
+      sub('Lets') +
+      table(
+        tr('Lets on 1st serve', s[1].lets1, s[2].lets1, 0) +
+        tr('Lets on 2nd serve', s[1].lets2, s[2].lets2, 0) +
+        tr('Points with a let', s[1].letPts, s[2].letPts, 0)),
+      '',
+      'Every fault counts once: a double fault is two faults — its 1st-serve fault and its 2nd-serve fault. ' +
+      'Every 2nd-serve fault is a double fault. % = share of that player\'s faults on that serve.');
+
+    // Return points won
+    function retN(p, k) { var o = s[p].ret[k]; return o.win + o.err + o.lost; }
+    function retWon(p, k) { var o = s[p].ret[k]; return o.win + o.err; }
+    tab.serve += chartCard('Return', simplePair(nm, function (p) {
+      var o = other(p), r1 = s[p].ret.first, r2 = s[p].ret.second;
+      var win = r1.win + r2.win, err = r1.err + r2.err, lost = r1.lost + r2.lost, tot = win + err + lost;
+      return { big: tot ? pct(win + err, tot) + '%' : '', small: 'won', segs: [
+        { v: win, col: PCOL[p].d, name: 'Own winner', tip: nm[p] + ' returning · won with own winner ' + of(win, tot) },
+        { v: err, col: PCOL[p].l, name: 'Opp. error', tip: nm[p] + ' returning · won on ' + nm[o] + '\'s error (incl. double faults) ' + of(err, tot) },
+        { v: lost, col: LOST, name: 'Lost', tip: nm[p] + ' returning · lost ' + of(lost, tot) }
+      ] };
+    }) + donutTip,
+      table(
+        tr('Return points won', pctCell(s[1].retWon, s[1].retPts), pctCell(s[2].retWon, s[2].retPts), 1, '',
+          frac(s[1].retWon, s[1].retPts), frac(s[2].retWon, s[2].retPts)) +
+        [['first', 'vs 1st serve'], ['second', 'vs 2nd serve']].map(function (g) {
+          return tr('Won ' + g[1], pctCell(retWon(1, g[0]), retN(1, g[0])), pctCell(retWon(2, g[0]), retN(2, g[0])), 1, 'ind',
+            frac(retWon(1, g[0]), retN(1, g[0])), frac(retWon(2, g[0]), retN(2, g[0])));
+        }).join('') +
+        tr('Won with own winner', s[1].ret.first.win + s[1].ret.second.win, s[2].ret.first.win + s[2].ret.second.win, 1) +
+        tr('Won on opponent error', s[1].ret.first.err + s[1].ret.second.err, s[2].ret.first.err + s[2].ret.second.err, 0)),
+      'Center: % of return points won. Opp. error = the server\'s forced / unforced error or double fault. ' +
+      '"vs 2nd serve" in the table includes the server\'s double faults. Counted points only.');
+
+    // Momentum: cumulative points won
+    if (a.seq.length) {
+      var stretchRows = '', c = { 1: 0, 2: 0 }, run = { p: 0, n: 0 }, best = { 1: 0, 2: 0 };
+      for (var i = 0; i < a.seq.length; i += 10) {
+        var w = { 1: 0, 2: 0 };
+        a.seq.slice(i, i + 10).forEach(function (x) { if (x) w[x]++; });
+        stretchRows += tr('Points ' + (i + 1) + '–' + Math.min(i + 10, a.seq.length), w[1], w[2], 1);
+      }
+      // Longest run of points won in a row (points not counted are skipped).
+      a.seq.forEach(function (x) {
+        if (!x) return;
+        c[x]++;
+        run = run.p === x ? { p: x, n: run.n + 1 } : { p: x, n: 1 };
+        best[x] = Math.max(best[x], run.n);
+      });
+      tab.ov += chartCard('Momentum', momentumChart(a.seq, nm) + legend(players),
+        table(stretchRows + tr('Longest run', best[1], best[2], 1, 'lead')),
+        'Points won so far by each player, point by point. Tap the chart to see the score at that point.');
+    }
+
+    // Rally length (rally points with a shot count only)
+    var rallyMax = 0;
+    var rallyBars = RALLY_BUCKETS.map(function (bk, j) {
+      var r = a.rally[j], tot = r[1] + r[2];
+      return { label: bk + ' shots', bars: [1, 2].map(function (p) {
+        var v = r[p], tip = bk + ' shots: ' + nm[p] + ' won ' + v + ' of ' + tot + (tot ? ' (' + pct(v, tot) + '%)' : '');
+        rallyMax = Math.max(rallyMax, v);
+        return { tip: tip, end: tot ? v + ' (' + pct(v, tot) + '%)' : '0', segs: [{ v: v, p: p, sh: 'b', tip: tip }] };
+      }) };
+    });
+    tab.shots += chartCard('Rally length', hbars(rallyBars, rallyMax, { endW: 60 }) + legend(players),
+      table(RALLY_BUCKETS.map(function (bk, j) {
+        var r = a.rally[j], tot = r[1] + r[2];
+        return tr(bk + ' shots', r[1], r[2], 1, '', tot ? pct(r[1], tot) + '%' : '', tot ? pct(r[2], tot) + '%' : '');
+      }).join('')),
+      'Points won by rally length (serve and last shot included). Rally points only — Ace, Unreturned and ' +
+      'Double fault are left out. ' + a.rallyWithShots + ' of ' + a.rallyPts + ' rally points have a shot count.');
 
     if (a.unmarked.length) {
-      h += card('Unmarked points (' + a.unmarked.length + ')', '<ol class="plist">' + a.unmarked.map(function (i) {
+      tab.unmarked += card('Unmarked points (' + a.unmarked.length + ')', '<ol class="plist">' + a.unmarked.map(function (i) {
         return '<li><button type="button" class="pitem" data-fix="' + i + '"><span class="pn">#' + (i + 1) + '</span><span>' +
           esc(summary(m.points[i], m)) + '</span></button></li>';
       }).join('') + '</ol>', 'Not counted above. Tap a point to open it and add who hit the Winner / FE / UFE.');
     }
-    $('anaBody').innerHTML = h;
+    var TABS = [['ov', 'Overview'], ['shots', 'Shots'], ['serve', 'Serve']];
+    if (a.unmarked.length) {
+      TABS.push(['unmarked', 'Unmarked (' + a.unmarked.length + ')']);
+      tab.ov = '<button type="button" class="banner warnlink" data-tab="unmarked">⚠ ' +
+        plural(a.unmarked.length, 'point is', 'points are') + ' not counted — tap to fix</button>' + tab.ov;
+    }
+    $('anaTabs').innerHTML = TABS.map(function (t) {
+      return '<button type="button" role="tab" data-tab="' + t[0] + '">' + t[1] + '</button>';
+    }).join('');
+    $('anaBody').innerHTML = TABS.map(function (t) {
+      return '<div class="pane" role="tabpanel" data-pane="' + t[0] + '">' + tab[t[0]] + '</div>';
+    }).join('');
+    showTab('ov');
+  }
+
+  function showTab(k) {
+    var bs = $('anaTabs').querySelectorAll('[data-tab]'), ps = $('anaBody').querySelectorAll('[data-pane]'), i;
+    for (i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle('on', bs[i].dataset.tab === k);
+      bs[i].setAttribute('aria-selected', bs[i].dataset.tab === k ? 'true' : 'false');
+    }
+    for (i = 0; i < ps.length; i++) ps[i].classList.toggle('hidden', ps[i].dataset.pane !== k);
+    window.scrollTo(0, 0);
+  }
+
+  // Tapping a chart part shows its numbers in the first tip line after that chart.
+  function showTip(el) {
+    var cardEl = el.closest('.card'), tip = el.closest('svg');
+    while (tip && !(tip.classList && tip.classList.contains('tip'))) tip = tip.nextElementSibling;
+    if (!tip) return;
+    var prev = cardEl.querySelectorAll('.chart .sel');
+    for (var i = 0; i < prev.length; i++) prev[i].classList.remove('sel');
+    el.classList.add('sel');
+    tip.textContent = el.getAttribute('data-tip');
+    tip.classList.add('on');
   }
 
   function init() {
@@ -1164,7 +1717,15 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
     $('exportMatch').addEventListener('click', exportMatch);
     $('anaBackBtn').addEventListener('click', function () { location.hash = ''; });
     $('anaChartBtn').addEventListener('click', function () { location.hash = 'm=' + encodeURIComponent(anaId); });
+    $('anaTabs').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-tab]');
+      if (t) showTab(t.dataset.tab);
+    });
     $('anaBody').addEventListener('click', function (e) {
+      var tabEl = e.target.closest('[data-tab]');
+      if (tabEl) { showTab(tabEl.dataset.tab); return; }
+      var tipEl = e.target.closest('[data-tip]');
+      if (tipEl) { showTip(tipEl); return; }
       var t = e.target.closest('[data-fix]');
       if (t) location.hash = 'm=' + encodeURIComponent(anaId) + '&p=' + (+t.dataset.fix + 1);
     });
