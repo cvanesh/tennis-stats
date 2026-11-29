@@ -43,6 +43,20 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 .mcount{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:48px;background:#eef3ef;border-radius:8px;line-height:1.1}
 .mcount b{font-size:18px}.mcount small{font-size:11px;color:var(--muted)}
 .mdel{background:none;border:0;color:var(--warn);font-size:18px;padding:0 8px}
+.mana{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:58px;background:#e0ecff;border:1px solid #bfd3f5;border-radius:8px;color:#1e3a8a;font-size:18px;line-height:1.1}
+.mana small{font-size:10px;font-weight:700}
+/* Analysis */
+.stat{width:100%;border-collapse:collapse;font-size:14px}
+.stat th,.stat td{padding:7px 4px;border-top:1px solid var(--line);text-align:center}
+.stat th:first-child,.stat td:first-child{text-align:left}
+.stat thead th{border-top:0;font-size:13px;font-weight:800;padding-top:0}
+.stat tr.sub td{font-size:12px;color:var(--muted);border-top:0;padding-top:0}
+.stat tr.sub td:first-child{padding-left:14px}
+.stat tr.lead td{font-weight:800}
+.stat td small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.stat td.best{color:var(--brand)}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+.card h2{margin-bottom:8px}
 .empty{color:var(--muted);padding:10px 2px;font-size:14px}
 /* Screen 2 */
 .card.status{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:5px 10px;margin-bottom:8px}
@@ -162,6 +176,16 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
   </main>
 </section>
 
+<!-- Screen 3: match analysis -->
+<section id="screen3" class="hidden">
+  <header class="bar">
+    <button type="button" id="anaBackBtn">‹ Matches</button>
+    <div class="title" id="anaTitle"></div>
+    <button type="button" id="anaChartBtn">Chart</button>
+  </header>
+  <main id="anaBody"></main>
+</section>
+
 <div id="toast" class="toast"></div>
 
 <div id="shotsModal" class="modal hidden">
@@ -181,7 +205,7 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 
   var KEY = 'tennisStats.v1';
   // Keep in sync with CACHE in sw.js so phones pick up the new version.
-  var APP_VERSION = 'v2';
+  var APP_VERSION = 'v3';
   var FAULT_TYPES = ['Net', 'Wide', 'Long'];
   var RESULT_TYPES = ['Winner', 'FE', 'UFE'];
   var RESULT_NAMES = { Winner: 'Winner', FE: 'Forced Error', UFE: 'Unforced Error' };
@@ -613,10 +637,25 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
     renderPointList();
   }
 
+  // Every point must end as Ace, Unreturned, Double Fault, or a rally Winner/FE/UFE by a player.
+  function outcomeMissing(f) {
+    if (f.serveOutcome) {
+      if (f.serveOutcome === 'Double Fault' || isServeIn(f.serveOutcome)) return '';
+    }
+    if (!f.resultType && !f.resultPlayer) {
+      return 'How did the point end?\nPick Ace / Unret. / Dbl Fault (row 2), or who hit a Winner / FE / UFE (row 4).';
+    }
+    if (!f.resultPlayer) return 'Pick who hit the ' + f.resultType + ' (row 4).';
+    if (!f.resultType) return 'Pick Winner, FE or UFE for ' + firstName(pname(cur(), f.resultPlayer)) + ' (row 4).';
+    return '';
+  }
+
   // ---------- Point actions ----------
   function savePoint() {
     var f = form, m = cur();
     if (!f.server) { alert('Select the server (row 1).'); return; }
+    var missing = outcomeMissing(f);
+    if (missing) { alert(missing); return; }
 
     var rally = !f.serveOutcome;
     var rec = {
@@ -808,21 +847,37 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
         '<span class="ms">' + esc(m.date) + (m.location ? ' · ' + esc(m.location) : '') + '</span>' +
         (m.notes ? '<span class="mn">' + esc(m.notes) + '</span>' : '') +
         '</button><span class="mcount"><b>' + m.points.length + '</b><small>points</small></span>' +
+        '<button type="button" class="mana" data-ana="' + esc(m.id) + '" aria-label="Analysis">📊<small>Analysis</small></button>' +
         '<button type="button" class="mdel" data-del="' + esc(m.id) + '" aria-label="Delete match">✕</button></li>';
     }).join('') : '<li class="empty">No matches yet. Add one above.</li>';
   }
 
   function showScreen(n) {
-    $('screen1').classList.toggle('hidden', n !== 1);
-    $('screen2').classList.toggle('hidden', n !== 2);
+    [1, 2, 3].forEach(function (i) { $('screen' + i).classList.toggle('hidden', n !== i); });
   }
 
+  // Routes: #m=<id>[&p=<point#>] = chart a match (optionally editing a point), #a=<id> = analysis
   function route() {
     closeShots();
-    var mm = location.hash.match(/^#m=(.+)$/);
+    var h = location.hash, mm = h.match(/^#a=([^&]+)$/);
+    var am = mm ? getMatch(decodeURIComponent(mm[1])) : null;
+    if (am) {
+      matchId = null; editIndex = null; setForm(null);
+      anaId = am.id;
+      showScreen(3);
+      renderAnalysis(am);
+      window.scrollTo(0, 0);
+      return;
+    }
+    mm = h.match(/^#m=([^&]+)(?:&p=(\d+))?$/);
     var m = mm ? getMatch(decodeURIComponent(mm[1])) : null;
     if (m) {
       if (matchId !== m.id) { matchId = m.id; editIndex = null; setForm(newForm()); }
+      if (mm[2]) {
+        var idx = +mm[2] - 1;
+        if (m.points[idx]) { setForm(formFromPoint(m.points[idx])); editIndex = idx; }
+        history.replaceState(null, '', '#m=' + encodeURIComponent(m.id));
+      }
       showScreen(2);
       renderMatchScreen();
     } else {
@@ -831,6 +886,119 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
       renderMatches();
     }
     window.scrollTo(0, 0);
+  }
+
+  // ---------- Analysis ----------
+  // Rules: aces count as winners; double faults count as unforced errors;
+  // an unreturned serve counts as a forced error by the returner.
+  var anaId = null;
+  var SHOT_ORDER = ['FH', 'BH', 'Volley', 'Drop', 'Overhead'];
+
+  function analyze(m) {
+    function blank() {
+      return { won: 0, winners: 0, aces: 0, ufe: 0, df: 0, fe: 0, returnFE: 0, servicePts: 0, unreturned: 0, winBy: {}, errBy: {} };
+    }
+    var s = { 1: blank(), 2: blank() }, unmarked = [];
+    function addWin(p, key) { s[p].winBy[key] = (s[p].winBy[key] || 0) + 1; }
+    function addErr(p, key, kind) {
+      var e = s[p].errBy[key] || (s[p].errBy[key] = { u: 0, f: 0 });
+      e[kind]++;
+    }
+    m.points.forEach(function (p, i) {
+      var srv = p.server, rcv = other(srv);
+      if (srv) s[srv].servicePts++;
+      if (srv && p.serveOutcome === 'Ace') {
+        s[srv].aces++; s[srv].winners++; addWin(srv, 'Ace'); s[srv].won++;
+      } else if (srv && p.serveOutcome === 'Unreturned') {
+        s[srv].unreturned++; s[rcv].fe++; s[rcv].returnFE++; addErr(rcv, 'Return', 'f'); s[srv].won++;
+      } else if (srv && p.serveOutcome === 'Double Fault') {
+        s[srv].df++; s[srv].ufe++; addErr(srv, 'Double fault', 'u'); s[rcv].won++;
+      } else if (p.resultPlayer && p.resultType) {
+        var x = p.resultPlayer, shot = p.shot || 'Shot not marked';
+        if (p.resultType === 'Winner') { s[x].winners++; addWin(x, shot); s[x].won++; }
+        else {
+          if (p.resultType === 'FE') { s[x].fe++; addErr(x, shot, 'f'); }
+          else { s[x].ufe++; addErr(x, shot, 'u'); }
+          s[other(x)].won++;
+        }
+      } else {
+        unmarked.push(i);
+      }
+    });
+    return { s: s, unmarked: unmarked };
+  }
+
+  function renderAnalysis(m) {
+    var a = analyze(m), s = a.s;
+    var n1 = esc(firstName(m.p1)), n2 = esc(firstName(m.p2));
+    $('anaTitle').textContent = firstName(m.p1) + ' vs ' + firstName(m.p2);
+
+    var head = '<thead><tr><th></th><th>' + n1 + '</th><th>' + n2 + '</th></tr></thead>';
+    // better: 1 = higher is better, -1 = lower is better, 0 = no highlight
+    function tr(label, v1, v2, better, cls, sub1, sub2) {
+      var c1 = '', c2 = '';
+      if (better && v1 !== v2) {
+        var firstBest = better > 0 ? v1 > v2 : v1 < v2;
+        c1 = firstBest ? ' class="best"' : ''; c2 = firstBest ? '' : ' class="best"';
+      }
+      return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + label + '</td>' +
+        '<td' + c1 + '>' + v1 + (sub1 ? '<small>' + sub1 + '</small>' : '') + '</td>' +
+        '<td' + c2 + '>' + v2 + (sub2 ? '<small>' + sub2 + '</small>' : '') + '</td></tr>';
+    }
+    function incl(n, word) { return n ? 'incl. ' + n + ' ' + word : ''; }
+    function card(title, body, note) {
+      return '<div class="card"><h2>' + title + '</h2>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div>';
+    }
+
+    var marked = m.points.length - a.unmarked.length;
+    var totW = s[1].winners + s[2].winners, totF = s[1].fe + s[2].fe, totU = s[1].ufe + s[2].ufe;
+    var h = '';
+    h += card('Summary', '<table class="stat">' + head + '<tbody>' +
+      tr('Points won', s[1].won, s[2].won, 1, 'lead') +
+      tr('Winners', s[1].winners, s[2].winners, 1, 'lead', incl(s[1].aces, s[1].aces === 1 ? 'ace' : 'aces'), incl(s[2].aces, s[2].aces === 1 ? 'ace' : 'aces')) +
+      tr('Errors', s[1].ufe + s[1].fe, s[2].ufe + s[2].fe, -1, 'lead') +
+      tr('Unforced', s[1].ufe, s[2].ufe, -1, '', incl(s[1].df, 'DF'), incl(s[2].df, 'DF')) +
+      tr('Forced', s[1].fe, s[2].fe, -1, '', incl(s[1].returnFE, s[1].returnFE === 1 ? 'return' : 'returns'), incl(s[2].returnFE, s[2].returnFE === 1 ? 'return' : 'returns')) +
+      '</tbody></table>',
+      'Each point counts in exactly one category: Ace → server Winner · Unreturned → returner Forced Error · ' +
+      'Double fault → server Unforced Error · Rally → the Winner / FE / UFE marked.<br>' +
+      marked + ' of ' + m.points.length + ' points counted = ' + totW + ' winners + ' + totF + ' forced + ' + totU + ' unforced errors.');
+
+    h += card('Serve', '<table class="stat">' + head + '<tbody>' +
+      tr('Service points', s[1].servicePts, s[2].servicePts, 0) +
+      tr('Aces', s[1].aces, s[2].aces, 1) +
+      tr('Unreturned serves', s[1].unreturned, s[2].unreturned, 1) +
+      tr('Double faults', s[1].df, s[2].df, -1) +
+      '</tbody></table>',
+      'Serve outcomes for reference. Unreturned serves are not winners — they are counted once, as the returner\'s forced error.');
+
+    function shotRows(keys, get) {
+      return keys.filter(function (k) { return get(1, k).n || get(2, k).n; }).map(function (k) {
+        var c1 = get(1, k), c2 = get(2, k);
+        return tr(esc(k), c1.n, c2.n, 0, '', c1.sub, c2.sub);
+      }).join('');
+    }
+    var winRows = shotRows(SHOT_ORDER.concat(['Ace', 'Shot not marked']), function (p, k) {
+      return { n: s[p].winBy[k] || 0, sub: '' };
+    });
+    h += card('Winners by shot', winRows ? '<table class="stat">' + head + '<tbody>' + winRows + '</tbody></table>' : '<p class="note">No winners yet.</p>');
+
+    var errRows = shotRows(SHOT_ORDER.concat(['Return', 'Double fault', 'Shot not marked']), function (p, k) {
+      var e = s[p].errBy[k] || { u: 0, f: 0 };
+      var parts = [];
+      if (e.u) parts.push(e.u + ' UFE');
+      if (e.f) parts.push(e.f + ' FE');
+      return { n: e.u + e.f, sub: e.u && e.f ? parts.join(' · ') : (parts[0] || '').replace(/^\d+ /, '') };
+    });
+    h += card('Errors by shot', errRows ? '<table class="stat">' + head + '<tbody>' + errRows + '</tbody></table>' : '<p class="note">No errors yet.</p>');
+
+    if (a.unmarked.length) {
+      h += card('Unmarked points (' + a.unmarked.length + ')', '<ol class="plist">' + a.unmarked.map(function (i) {
+        return '<li><button type="button" class="pitem" data-fix="' + i + '"><span class="pn">#' + (i + 1) + '</span><span>' +
+          esc(summary(m.points[i], m)) + '</span></button></li>';
+      }).join('') + '</ol>', 'Not counted above. Tap a point to open it and add who hit the Winner / FE / UFE.');
+    }
+    $('anaBody').innerHTML = h;
   }
 
   function init() {
@@ -865,6 +1033,8 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
       toast('Match saved');
     });
     $('matchList').addEventListener('click', function (e) {
+      var ana = e.target.closest('[data-ana]');
+      if (ana) { location.hash = 'a=' + encodeURIComponent(ana.dataset.ana); return; }
       var del = e.target.closest('[data-del]');
       if (del) {
         var m = getMatch(del.dataset.del);
@@ -891,6 +1061,12 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
       location.hash = '';
     });
     $('exportMatch').addEventListener('click', exportMatch);
+    $('anaBackBtn').addEventListener('click', function () { location.hash = ''; });
+    $('anaChartBtn').addEventListener('click', function () { location.hash = 'm=' + encodeURIComponent(anaId); });
+    $('anaBody').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-fix]');
+      if (t) location.hash = 'm=' + encodeURIComponent(anaId) + '&p=' + (+t.dataset.fix + 1);
+    });
     $('rows').addEventListener('click', function (e) {
       var t = e.target.closest('button[data-a]');
       if (!t || t.disabled) return;
