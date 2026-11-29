@@ -65,6 +65,7 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 .shots.on{background:var(--on);border-color:var(--on);color:#fff}
 .shots.on small{color:rgba(255,255,255,.8)}
 .shots:disabled{opacity:.3}
+.shots.stale,.shots.stale:disabled{opacity:1;border-color:var(--warn);color:var(--warn)}
 .modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
 .sheet{background:#fff;border-radius:14px;padding:12px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
 .sheet-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
@@ -94,6 +95,8 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 .sub{font-size:13px;color:var(--muted);margin:5px 2px 0;display:flex;gap:8px;align-items:center}
 .link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:0;font-size:13px}
 .frow .rbody{background:#fff7ed;border:1px dashed var(--edit);border-radius:10px;padding:6px}
+.stale .rbody{background:#fef2f2;border:1px dashed var(--warn);border-radius:10px;padding:6px}
+.stale .rlabel{color:var(--warn)}
 .actions{position:sticky;bottom:0;z-index:4;background:var(--bg);padding:8px 0 calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid var(--line)}
 .actions .g3{margin-top:6px}
 .actions .g3 button{min-height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;font-size:14px;white-space:nowrap}
@@ -205,7 +208,7 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 
   var KEY = 'tennisStats.v1';
   // Keep in sync with CACHE in sw.js so phones pick up the new version.
-  var APP_VERSION = 'v3';
+  var APP_VERSION = 'v4';
   var FAULT_TYPES = ['Net', 'Wide', 'Long'];
   var RESULT_TYPES = ['Winner', 'FE', 'UFE'];
   var RESULT_NAMES = { Winner: 'Winner', FE: 'Forced Error', UFE: 'Unforced Error' };
@@ -302,6 +305,30 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
   }
 
   // ---------- Point form ----------
+  function isErrorType(t) { return t === 'FE' || t === 'UFE'; }
+  // Shot count saved for points the serve ended (serve = shot 1); null for rally points.
+  function autoShots(outcome) {
+    return outcome === 'Ace' ? 1 : outcome === 'Unreturned' ? 2 : outcome === 'Double Fault' ? 0 : null;
+  }
+  // Values an older point can hold that the v4 rules don't use. Their rows stay visible (marked) until
+  // the user removes them; Save asks before dropping them. New points never get here because act()
+  // clears a value as soon as its row is hidden.
+  function staleValues(f) {
+    var s = {};
+    if (f.serveOutcome === 'Double Fault' && f.rallyShots) s.rallyShots = 'Rally shots ' + f.rallyShots + ' (double fault)';
+    if (!f.serveOutcome) {
+      if (isErrorType(f.resultType) && f.depth) s.depth = 'Depth ' + f.depth + ' (error)';
+      if (f.shot === 'Overhead' && f.spin) s.spin = 'Spin ' + f.spin + ' (overhead)';
+      else if (f.shot === 'Volley' && f.spin === 'Topspin') s.spin = 'Topspin (volley)';
+    }
+    return s;
+  }
+  function dropStale(f) {
+    var s = staleValues(f);
+    if (s.rallyShots) f.rallyShots = 0;
+    if (s.depth) f.depth = '';
+    if (s.spin) f.spin = '';
+  }
   function blankForm() {
     return {
       server: null, side: 'deuce', lets: [0, 0],
@@ -329,7 +356,8 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
     f.fault2 = !!p.fault2; f.fault2Type = p.fault2Type || '';
     f.serveOutcome = p.serveOutcome || '';
     f.resultPlayer = p.resultPlayer || null; f.resultType = p.resultType || ''; f.errorType = p.errorType || '';
-    f.rallyShots = p.rallyShots || 0;
+    // Ace/Unret. counts are automatic (not form state); a count on an old double fault is kept so it can be shown.
+    f.rallyShots = isServeIn(f.serveOutcome) ? 0 : (+p.rallyShots || 0);
     f.shot = p.shot || ''; f.spin = p.spin || p.serveSpin || ''; f.depth = p.depth || '';
     f.direction = p.direction || p.serveDirection || '';
     return f;
@@ -346,6 +374,7 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
   function clearRally(f) {
     f.resultPlayer = null; f.resultType = ''; f.errorType = ''; f.errorOpen = false;
     f.shot = ''; f.spin = ''; f.depth = ''; f.direction = '';
+    f.rallyShots = 0; f.shotsOpen = false;
   }
   function act(a, v) {
     var f = form;
@@ -429,9 +458,12 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
           f.resultType = ''; f.errorType = ''; f.errorOpen = false;
         } else if (v === 'Winner') {
           f.resultType = v; f.errorType = ''; f.errorOpen = false;
+          if (f.shot === 'Drop' && !f.depth) f.depth = 'Short';
         } else {
           // Switching FE <-> UFE keeps an already chosen location.
-          var keep = (f.resultType === 'FE' || f.resultType === 'UFE') && f.errorType;
+          var keep = isErrorType(f.resultType) && f.errorType;
+          // Depth doesn't apply to errors: cleared when the row gets hidden (FE <-> UFE leaves it alone).
+          if (!isErrorType(f.resultType)) f.depth = '';
           f.resultType = v;
           if (!keep) f.errorType = '';
           f.errorOpen = !keep;
@@ -445,8 +477,19 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
         break;
       default:
         if (a.indexOf('opt:') === 0) {
-          var key = a.slice(4);
-          f[key] = f[key] === v ? '' : v;
+          var key = a.slice(4), prev = f[key];
+          f[key] = prev === v ? '' : v;
+          if (key === 'shot' && f.shot !== prev) {
+            // Shot rules: auto-fills only fill empty fields and stay editable.
+            if (f.shot === 'Drop') {
+              if (!f.spin) f.spin = 'Slice';
+              if (f.resultType === 'Winner' && !f.depth) f.depth = 'Short';
+            } else if (f.shot === 'Overhead') {
+              f.spin = '';
+            } else if (f.shot === 'Volley' && f.spin === 'Topspin') {
+              f.spin = '';
+            }
+          }
         }
     }
   }
@@ -466,16 +509,19 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
     var f = form, m = cur();
     var names = { 1: esc(firstName(m.p1)), 2: esc(firstName(m.p2)) };
     var h = '';
+    var stale = staleValues(f);
 
     // Rally shots: 1-10 inline, 10+ opens the popup (11-40). Collapsed once a count is picked
-    // (tap the header Shots button to show again) and hidden when the serve ended the point.
-    var shotsDis = isServeIn(f.serveOutcome);
-    if (!shotsDis && (!f.rallyShots || f.shotsOpen)) {
+    // (tap the header Shots button to show again) and hidden when the serve ended the point
+    // (automatic count), unless an old double fault still holds a count.
+    var shotsAuto = autoShots(f.serveOutcome) !== null;
+    if (stale.rallyShots || (!shotsAuto && (!f.rallyShots || f.shotsOpen))) {
       var sh = '';
       for (var i = 1; i <= 10; i++) sh += btn('shots', i, i, f.rallyShots === i);
       var more = f.rallyShots > 10;
       sh += btn('shotsMore', '', more ? f.rallyShots : '10+', more, 'span2');
-      h += row('', 'Rally shots · incl. serve &amp; last shot', '<div class="g g6">' + sh + '</div>');
+      h += row('', stale.rallyShots ? 'Rally shots — not used for double faults' : 'Rally shots · incl. serve &amp; last shot',
+        '<div class="g g6">' + sh + '</div>', stale.rallyShots ? 'stale' : '');
     }
 
     // 1. Server + side
@@ -509,35 +555,52 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
         btn('fskip', '', 'Skip', false) + '</div>', 'frow');
     }
 
-    // 4-8. Rally details. When the serve ended the point, only spin & direction (of the serve) apply.
-    var dis = !!f.serveOutcome;
+    // 4-8. Rally details. Rows that don't apply are hidden (numbers stay fixed). Ace/Unret. keep only
+    // spin & direction (of the serve); a double fault hides them all.
+    var rally = !f.serveOutcome;
     var serveIn = isServeIn(f.serveOutcome);
-    var isErr = f.resultType === 'FE' || f.resultType === 'UFE';
-    h += row(4, 'Result · who hit it', '<div class="g g5">' +
-      btn('rp', 1, names[1], f.resultPlayer === 1, 'seg', dis) +
-      btn('rp', 2, names[2], f.resultPlayer === 2, 'seg', dis) +
-      RESULT_TYPES.map(function (x) {
-        var on = f.resultType === x;
-        var tag = on && x !== 'Winner' ? '<small>' + abbr(f.errorType) + '</small>' : '';
-        return btn('rt', x, x + tag, on, '', dis);
-      }).join('') + '</div>');
+    var isErr = isErrorType(f.resultType);
+    if (rally) {
+      h += row(4, 'Result · who hit it', '<div class="g g5">' +
+        btn('rp', 1, names[1], f.resultPlayer === 1, 'seg') +
+        btn('rp', 2, names[2], f.resultPlayer === 2, 'seg') +
+        RESULT_TYPES.map(function (x) {
+          var on = f.resultType === x;
+          var tag = on && x !== 'Winner' ? '<small>' + abbr(f.errorType) + '</small>' : '';
+          return btn('rt', x, x + tag, on);
+        }).join('') + '</div>');
+    }
 
     // Error location (on demand, for FE/UFE)
-    if (!dis && isErr && f.errorOpen) {
+    if (rally && isErr && f.errorOpen) {
       h += row('↳', f.resultType + ' — where?', '<div class="g g4">' +
         FAULT_TYPES.map(function (x) { return btn('etype', x, x, f.errorType === x); }).join('') +
         btn('eskip', '', 'Skip', false) + '</div>', 'frow');
     }
 
     OPTION_ROWS.forEach(function (def, i) {
-      var key = def[0], label = def[1], opts = def[2], rowDis = dis;
-      if (serveIn && (key === 'spin' || key === 'direction')) {
-        rowDis = false;
+      var key = def[0], label = def[1], opts = def[2], cls = '';
+      if (serveIn) {
+        if (key !== 'spin' && key !== 'direction') return;
         label = 'Serve ' + label.toLowerCase();
         if (key === 'direction') opts = SERVE_DIRECTIONS;
+      } else if (!rally) {
+        return;
+      } else if (key === 'spin' && f.shot === 'Overhead') {
+        if (!stale.spin) return;
+        label = 'Spin — not used for overheads'; cls = 'stale';
+      } else if (key === 'spin' && f.shot === 'Volley') {
+        if (stale.spin) { label = 'Spin — Topspin not used for volleys'; cls = 'stale'; }
+        else opts = opts.filter(function (o) { return o[0] !== 'Topspin'; });
+      } else if (key === 'depth' && isErr) {
+        if (!stale.depth) return;
+        label = 'Depth — not used for errors'; cls = 'stale';
+      } else if (key === 'direction' && isErr) {
+        label = 'Direction (aimed)';
       }
-      h += row(5 + i, label, '<div class="g ' + (opts.length === 5 ? 'g5' : 'g3') + '">' +
-        opts.map(function (o) { return btn('opt:' + key, o[0], o[1], f[key] === o[0], '', rowDis); }).join('') + '</div>');
+      var grid = opts.length === 5 ? 'g5' : opts.length === 2 ? 'g2' : 'g3';
+      h += row(5 + i, label, '<div class="g ' + grid + '">' +
+        opts.map(function (o) { return btn('opt:' + key, o[0], o[1], f[key] === o[0]); }).join('') + '</div>', cls);
     });
 
     $('rows').innerHTML = h;
@@ -560,10 +623,13 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 
   // ---------- Rally shots ----------
   function renderShots() {
-    var b = $('shotsBtn'), n = form.rallyShots;
-    b.disabled = isServeIn(form.serveOutcome);
-    b.classList.toggle('on', !!n && !b.disabled);
-    b.innerHTML = (n && !b.disabled ? n : '–') + '<small>Shots</small>';
+    var b = $('shotsBtn'), n = form.rallyShots, auto = autoShots(form.serveOutcome);
+    // Serve-ended points: disabled, showing the automatic count greyed out (or an old DF's count, marked).
+    var stale = auto !== null && !!n;
+    b.disabled = auto !== null;
+    b.classList.toggle('on', !!n && auto === null);
+    b.classList.toggle('stale', stale);
+    b.innerHTML = (auto === null ? (n || '–') : stale ? n : auto) + '<small>Shots</small>';
   }
   function toggleShotsRow() {
     if (!form.rallyShots) { openShots(); return; }
@@ -657,7 +723,27 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
     var missing = outcomeMissing(f);
     if (missing) { alert(missing); return; }
 
+    // Old values the rules don't use are only removed with the user's OK. Work on a copy so that
+    // cancelling a later prompt leaves the form untouched.
+    var stale = staleValues(f), staleList = [];
+    for (var k in stale) staleList.push(stale[k]);
+    if (staleList.length) {
+      if (!confirm('This point has values the new rules don\'t use: ' + staleList.join(', ') + '. Remove them and save?')) return;
+      f = JSON.parse(JSON.stringify(f));
+      dropStale(f);
+    }
+
     var rally = !f.serveOutcome;
+    // Serve = shot 1: an odd count means the server hit the last shot, an even count the returner.
+    if (rally && f.resultPlayer && f.rallyShots) {
+      var last = f.rallyShots % 2 ? f.server : other(f.server);
+      if (last !== f.resultPlayer && !confirm(f.rallyShots + ' shots means ' + firstName(pname(m, last)) +
+        ' hit the last shot, but ' + firstName(pname(m, f.resultPlayer)) + ' is marked. Save anyway?')) return;
+    }
+
+    var isErr = rally && isErrorType(f.resultType);
+    var spin = !rally || f.shot === 'Overhead' || (f.shot === 'Volley' && f.spin === 'Topspin') ? '' : f.spin;
+    var auto = autoShots(f.serveOutcome);
     var rec = {
       server: f.server,
       side: f.side,
@@ -668,10 +754,10 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
       serveOutcome: f.serveOutcome,
       resultPlayer: rally ? f.resultPlayer : null,
       resultType: rally ? f.resultType : '',
-      errorType: rally && (f.resultType === 'FE' || f.resultType === 'UFE') ? f.errorType : '',
-      rallyShots: isServeIn(f.serveOutcome) ? '' : (f.rallyShots || ''),
-      shot: rally ? f.shot : '', spin: rally ? f.spin : '',
-      depth: rally ? f.depth : '', direction: rally ? f.direction : '',
+      errorType: isErr ? f.errorType : '',
+      rallyShots: auto !== null ? auto : (f.rallyShots || ''),
+      shot: rally ? f.shot : '', spin: spin,
+      depth: rally && !isErr ? f.depth : '', direction: rally ? f.direction : '',
       serveSpin: isServeIn(f.serveOutcome) ? f.spin : '',
       serveDirection: isServeIn(f.serveOutcome) ? f.direction : '',
       ts: new Date().toISOString()
@@ -758,7 +844,7 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
         p.fault1 ? 'Y' : 'N', p.fault1Type || '', p.fault2 ? 'Y' : 'N', p.fault2Type || '',
         faultCount(p), isDF ? 'Y' : 'N', servesHit(p),
         p.serveOutcome || 'In Play', p.serveSpin || '', p.serveDirection || '',
-        pname(m, p.resultPlayer), RESULT_NAMES[p.resultType] || '', p.errorType || '', p.rallyShots || '',
+        pname(m, p.resultPlayer), RESULT_NAMES[p.resultType] || '', p.errorType || '', p.rallyShots === 0 ? 0 : (p.rallyShots || ''),
         p.shot || '', p.spin || '', p.depth || '', p.direction || '',
         p.ts || '', p.editedAt || ''
       ]);
@@ -896,7 +982,7 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
 
   function analyze(m) {
     function blank() {
-      return { won: 0, winners: 0, aces: 0, ufe: 0, df: 0, fe: 0, returnFE: 0, servicePts: 0, unreturned: 0, winBy: {}, errBy: {} };
+      return { won: 0, winners: 0, aces: 0, ufe: 0, df: 0, fe: 0, returnFE: 0, returnUFE: 0, returnWin: 0, servicePts: 0, unreturned: 0, winBy: {}, errBy: {} };
     }
     var s = { 1: blank(), 2: blank() }, unmarked = [];
     function addWin(p, key) { s[p].winBy[key] = (s[p].winBy[key] || 0) + 1; }
@@ -915,10 +1001,13 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
         s[srv].df++; s[srv].ufe++; addErr(srv, 'Double fault', 'u'); s[rcv].won++;
       } else if (p.resultPlayer && p.resultType) {
         var x = p.resultPlayer, shot = p.shot || 'Shot not marked';
-        if (p.resultType === 'Winner') { s[x].winners++; addWin(x, shot); s[x].won++; }
+        // A rally point ending on shot 2 by the returner is listed as "Return", not by its shot.
+        var isReturn = srv && !p.serveOutcome && x === rcv && +p.rallyShots === 2;
+        if (isReturn) shot = 'Return';
+        if (p.resultType === 'Winner') { s[x].winners++; addWin(x, shot); s[x].won++; if (isReturn) s[x].returnWin++; }
         else {
-          if (p.resultType === 'FE') { s[x].fe++; addErr(x, shot, 'f'); }
-          else { s[x].ufe++; addErr(x, shot, 'u'); }
+          if (p.resultType === 'FE') { s[x].fe++; addErr(x, shot, 'f'); if (isReturn) s[x].returnFE++; }
+          else { s[x].ufe++; addErr(x, shot, 'u'); if (isReturn) s[x].returnUFE++; }
           s[other(x)].won++;
         }
       } else {
@@ -945,7 +1034,13 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
         '<td' + c1 + '>' + v1 + (sub1 ? '<small>' + sub1 + '</small>' : '') + '</td>' +
         '<td' + c2 + '>' + v2 + (sub2 ? '<small>' + sub2 + '</small>' : '') + '</td></tr>';
     }
-    function incl(n, word) { return n ? 'incl. ' + n + ' ' + word : ''; }
+    // items: [count, singular, plural]; zero counts are left out.
+    function incl(items) {
+      var parts = items.filter(function (it) { return it[0]; }).map(function (it) {
+        return it[0] + ' ' + (it[0] === 1 ? it[1] : it[2]);
+      });
+      return parts.length ? 'incl. ' + parts.join(' · ') : '';
+    }
     function card(title, body, note) {
       return '<div class="card"><h2>' + title + '</h2>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div>';
     }
@@ -955,13 +1050,19 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
     var h = '';
     h += card('Summary', '<table class="stat">' + head + '<tbody>' +
       tr('Points won', s[1].won, s[2].won, 1, 'lead') +
-      tr('Winners', s[1].winners, s[2].winners, 1, 'lead', incl(s[1].aces, s[1].aces === 1 ? 'ace' : 'aces'), incl(s[2].aces, s[2].aces === 1 ? 'ace' : 'aces')) +
+      tr('Winners', s[1].winners, s[2].winners, 1, 'lead',
+        incl([[s[1].aces, 'ace', 'aces'], [s[1].returnWin, 'return', 'returns']]),
+        incl([[s[2].aces, 'ace', 'aces'], [s[2].returnWin, 'return', 'returns']])) +
       tr('Errors', s[1].ufe + s[1].fe, s[2].ufe + s[2].fe, -1, 'lead') +
-      tr('Unforced', s[1].ufe, s[2].ufe, -1, '', incl(s[1].df, 'DF'), incl(s[2].df, 'DF')) +
-      tr('Forced', s[1].fe, s[2].fe, -1, '', incl(s[1].returnFE, s[1].returnFE === 1 ? 'return' : 'returns'), incl(s[2].returnFE, s[2].returnFE === 1 ? 'return' : 'returns')) +
+      tr('Unforced', s[1].ufe, s[2].ufe, -1, '',
+        incl([[s[1].df, 'DF', 'DF'], [s[1].returnUFE, 'return', 'returns']]),
+        incl([[s[2].df, 'DF', 'DF'], [s[2].returnUFE, 'return', 'returns']])) +
+      tr('Forced', s[1].fe, s[2].fe, -1, '',
+        incl([[s[1].returnFE, 'return', 'returns']]), incl([[s[2].returnFE, 'return', 'returns']])) +
       '</tbody></table>',
       'Each point counts in exactly one category: Ace → server Winner · Unreturned → returner Forced Error · ' +
-      'Double fault → server Unforced Error · Rally → the Winner / FE / UFE marked.<br>' +
+      'Double fault → server Unforced Error · Rally → the Winner / FE / UFE marked ' +
+      '(a returner\'s winner or miss on shot 2 is listed by shot as "Return").<br>' +
       marked + ' of ' + m.points.length + ' points counted = ' + totW + ' winners + ' + totF + ' forced + ' + totU + ' unforced errors.');
 
     h += card('Serve', '<table class="stat">' + head + '<tbody>' +
@@ -978,7 +1079,7 @@ input{display:block;width:100%;margin-top:4px;padding:10px;font-size:16px;border
         return tr(esc(k), c1.n, c2.n, 0, '', c1.sub, c2.sub);
       }).join('');
     }
-    var winRows = shotRows(SHOT_ORDER.concat(['Ace', 'Shot not marked']), function (p, k) {
+    var winRows = shotRows(SHOT_ORDER.concat(['Return', 'Ace', 'Shot not marked']), function (p, k) {
       return { n: s[p].winBy[k] || 0, sub: '' };
     });
     h += card('Winners by shot', winRows ? '<table class="stat">' + head + '<tbody>' + winRows + '</tbody></table>' : '<p class="note">No winners yet.</p>');
