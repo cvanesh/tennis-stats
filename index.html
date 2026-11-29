@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -83,6 +83,11 @@ select{display:block;width:100%;margin-top:4px;padding:10px 30px 10px 10px;font:
 .card h2 + .chart-h{margin-top:0}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:8px 0 0}
 .legend span{white-space:nowrap}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.vhead .chart-h{margin:0}
+.vtog{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.vtog button{border:0;background:#fff;color:var(--muted);font-size:12px;font-weight:700;padding:5px 10px;min-height:30px}
+.vtog button.on{background:var(--brand);color:#fff}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 .tip{min-height:19px;margin:6px 0 0;font-size:13px;color:var(--muted)}
 .tip.on{color:var(--ink);font-weight:700}
@@ -148,27 +153,45 @@ details.tbl .stat{margin-top:6px}
 .stat.gbg tr.brk td{font-weight:800}
 .score{text-align:right;font-size:11px;line-height:1.25}
 .score b{font-size:13px}
-.prow{display:flex;gap:6px;margin-bottom:6px}
-.rn{flex:0 0 20px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);font-size:13px}
-.rbody{flex:1;min-width:0}
+.prow{display:grid;grid-template-columns:var(--rw,26px) minmax(0,1fr);gap:6px;margin-bottom:6px;--c:var(--on);--t:#e8f3ec}
+.rbody{min-width:0;display:flex;flex-direction:column;justify-content:center}
 .rlabel{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 3px 2px;font-weight:600}
+/* Labels run bottom-to-top in a narrow rail; hints stay in the DOM for state but only show on follow-up rows */
+.prow .rlabel{display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;margin:0;padding:3px 0;border-right:4px solid var(--c);border-radius:6px;background:var(--t);font-size:12px;font-weight:800;text-transform:none;letter-spacing:.02em;color:var(--ink);line-height:1;min-width:0;white-space:nowrap}
+.prow .rlabel small{display:none}
+.prow.stale,.prow.frow{--rw:64px}
+.prow.stale .rlabel,.prow.frow .rlabel{writing-mode:horizontal-tb;transform:none;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;border-right:0;border-left:4px solid var(--c);padding:2px 4px 2px 7px;white-space:normal;overflow-wrap:anywhere;line-height:1.15;font-size:13px}
+.prow.stale .rlabel small,.prow.frow .rlabel small{display:block;font-size:10px;font-weight:600;color:var(--muted);margin-top:1px;line-height:1.1}
+.g-server{--c:#166534;--t:#e8f3ec}
+.g-serve{--c:#0f766e;--t:#e3f4f2}
+.g-result{--c:#be185d;--t:#fce8f1}
+.g-shot{--c:#4338ca;--t:#eceafc}
+.g-spin{--c:#0d9488;--t:#e1f5f2}
+.g-depth{--c:#0369a1;--t:#e2f1fa}
+.g-dir{--c:#7e22ce;--t:#f3e8fc}
+.g-rally{--c:#475569;--t:#eceff3}
+.btn.c-p1{--c:#1d4ed8}.btn.c-p2{--c:#7e22ce}
+.btn.c-w{--c:#15803d}.btn.c-fe{--c:#d97706}.btn.c-ufe{--c:#dc2626}
+.btn.c-fault{--c:#d97706}.btn.c-df{--c:#dc2626}.btn.c-ace{--c:#15803d}.btn.c-unret{--c:#0f766e}
 .g{display:grid;gap:6px}
 .g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
 .span2{grid-column:span 2}
 .g10{grid-template-columns:repeat(10,1fr);gap:4px}
-.shotrow .btn{min-height:38px;padding:2px 0;font-size:14px}
+.shotrow .btn{min-height:42px;padding:2px 0;font-size:14px}
 .btn{min-height:46px;padding:4px 2px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;overflow:hidden;overflow-wrap:normal;word-break:normal}
 .btn small{font-size:11px;font-weight:700;opacity:.85;margin-top:2px}
-.btn.on{background:var(--on);border-color:var(--on);color:#fff}
+.btn.on{background:var(--c,var(--on));border-color:var(--c,var(--on));color:#fff;font-weight:800;box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
 .btn.seg{background:#eef3ef}
-.btn.seg.on{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
 .btn:disabled{opacity:.3}
 .nm{display:flex;gap:6px;align-items:center;font-size:16px}
 .sub{font-size:13px;color:var(--muted);margin:5px 2px 0;display:flex;gap:8px;align-items:center}
 .link{background:none;border:0;color:var(--brand);text-decoration:underline;padding:0;font-size:13px}
 .frow .rbody{background:#fff7ed;border:1px dashed var(--edit);border-radius:10px;padding:6px}
 .stale .rbody{background:#fef2f2;border:1px dashed var(--warn);border-radius:10px;padding:6px}
-.stale .rlabel{color:var(--warn)}
+.stale .rlabel,.stale .rlabel small{color:var(--warn)}
+.prow.stale,.prow.frow{--c:var(--warn)}
+.prow.frow{--c:var(--edit);--t:#fff7ed}
+.prow.stale{--t:#fef2f2}
 .actions{position:sticky;bottom:0;z-index:4;background:var(--bg);padding:8px 0 calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid var(--line)}
 .actions .g3{margin-top:6px}
 .actions .g3 button{min-height:42px;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;font-size:14px;white-space:nowrap}
@@ -189,7 +212,8 @@ details.tbl .stat{margin-top:6px}
   .score b{font-size:12px}
   .shots{min-width:66px;padding:0 6px}
   .actions .g3 button{font-size:13px}
-  .rn{flex-basis:16px}
+  .prow.stale,.prow.frow{--rw:52px}
+  .prow.stale .rlabel,.prow.frow .rlabel{font-size:12px;padding-left:5px}
 }
 </style>
 </head>
@@ -311,7 +335,7 @@ details.tbl .stat{margin-top:6px}
 
   var KEY = 'tennisStats.v1';
   // Keep in sync with CACHE in sw.js so phones pick up the new version.
-  var APP_VERSION = 'v6';
+  var APP_VERSION = 'v7';
   var FAULT_TYPES = ['Net', 'Wide', 'Long'];
   var RESULT_TYPES = ['Winner', 'FE', 'UFE'];
   var RESULT_NAMES = { Winner: 'Winner', FE: 'Forced Error', UFE: 'Unforced Error' };
@@ -759,9 +783,10 @@ details.tbl .stat{margin-top:6px}
     return '<button type="button" class="btn' + (on ? ' on' : '') + (cls ? ' ' + cls : '') + '" data-a="' + esc(a) +
       '" data-v="' + esc(v) + '"' + (disabled ? ' disabled' : '') + '>' + html + '</button>';
   }
-  function row(n, label, inner, cls) {
-    return '<div class="prow' + (cls ? ' ' + cls : '') + '"><div class="rn">' + n + '</div><div class="rbody"><div class="rlabel">' +
-      label + '</div>' + inner + '</div></div>';
+  // name = short rail label, hint = small second line, grp = color group.
+  function row(name, hint, inner, cls, grp) {
+    return '<div class="prow' + (grp ? ' ' + grp : '') + (cls ? ' ' + cls : '') + '"><div class="rlabel">' + name +
+      (hint ? '<small>' + hint + '</small>' : '') + '</div><div class="rbody">' + inner + '</div></div>';
   }
   function abbr(t) { return t ? t.charAt(0) : '?'; }
 
@@ -796,87 +821,88 @@ details.tbl .stat{margin-top:6px}
       for (var i = 1; i <= 9; i++) sh += btn('shots', i, i, f.rallyShots === i);
       var more = f.rallyShots >= 10;
       sh += btn('shotsMore', '', more ? f.rallyShots : '10+', more);
-      h += row('', stale.rallyShots ? 'Rally shots — not used for double faults' : 'Rally shots · incl. serve &amp; last shot',
-        '<div class="g g10 shotrow">' + sh + '</div>', stale.rallyShots ? 'stale' : '');
+      h += row('Rally', stale.rallyShots ? 'not used for double faults' : 'shots', 
+        '<div class="g g10 shotrow">' + sh + '</div>', stale.rallyShots ? 'stale rally' : 'rally', 'g-rally');
     }
 
-    // 1. Server + side
-    h += row(1, deciding ? 'Server · side — deciding point: receiver picks' : 'Server · side', '<div class="g g2">' + [1, 2].map(function (p) {
+    // Server + side
+    h += row('Server', deciding ? 'deciding point: receiver picks' : 'side', '<div class="g g2">' + [1, 2].map(function (p) {
       var side = f.server === p ? (f.side === 'ad' ? 'Ad' : 'Deuce') : '–';
       return btn('server', p, '<span class="nm">' + names[p] + '</span><small>' + side + '</small>', f.server === p);
-    }).join('') + '</div>');
+    }).join('') + '</div>' + (deciding ? '<div class="sub">Deciding point — receiver picks</div>' : ''), '', 'g-server');
 
-    // 2. Serve actions
+    // Serve actions
     var isDF = f.serveOutcome === 'Double Fault';
-    var serveLabel = isDF ? 'Serve · double fault' : 'Serve · ' + (f.fault1 ? '2nd' : '1st') + ' serve';
+    var serveHint = isDF ? 'double fault' : (f.fault1 ? '2nd' : '1st') + ' serve';
     var lets = f.lets[0] + f.lets[1];
     var serveHtml = '<div class="g g5">' +
       btn('let', '', 'Let' + (lets ? '<small>' + f.lets[0] + ' / ' + f.lets[1] + '</small>' : ''), false) +
-      btn('fault', '', 'Fault' + (f.fault1 ? '<small>' + abbr(f.fault1Type) + '</small>' : ''), f.fault1) +
-      btn('df', '', 'Dbl Fault' + (f.fault2 ? '<small>' + abbr(f.fault2Type) + '</small>' : ''), isDF) +
-      btn('outcome', 'Ace', 'Ace', f.serveOutcome === 'Ace') +
-      btn('outcome', 'Unreturned', 'Unret.', f.serveOutcome === 'Unreturned') +
+      btn('fault', '', 'Fault' + (f.fault1 ? '<small>' + abbr(f.fault1Type) + '</small>' : ''), f.fault1, 'c-fault') +
+      btn('df', '', 'Dbl Fault' + (f.fault2 ? '<small>' + abbr(f.fault2Type) + '</small>' : ''), isDF, 'c-df') +
+      btn('outcome', 'Ace', 'Ace', f.serveOutcome === 'Ace', 'c-ace') +
+      btn('outcome', 'Unreturned', 'Unret.', f.serveOutcome === 'Unreturned', 'c-unret') +
       '</div>';
     if (lets) {
       serveHtml += '<div class="sub">Lets — 1st serve: ' + f.lets[0] + ' · 2nd serve: ' + f.lets[1] +
         ' <button type="button" class="link" data-a="letReset">reset</button></div>';
     }
-    h += row(2, serveLabel, serveHtml);
+    h += row('Serve', serveHint, serveHtml, '', 'g-serve');
 
-    // 3. Fault location (on demand)
+    // Fault location (on demand)
     if (f.faultTarget) {
       var t = f.faultTarget, curType = t === 1 ? f.fault1Type : f.fault2Type;
-      h += row(3, (t === 1 ? '1st' : '2nd') + ' serve fault — where?', '<div class="g g4">' +
+      h += row('↳ Fault', (t === 1 ? '1st' : '2nd') + ' serve — where?', '<div class="g g4">' +
         FAULT_TYPES.map(function (x) { return btn('ftype', x, x, curType === x); }).join('') +
         btn('fskip', '', 'Skip', false) + '</div>', 'frow');
     }
 
-    // 4-8. Rally details. Rows that don't apply are hidden (numbers stay fixed). Ace/Unret. keep only
+    // Rally details. Rows that don't apply are hidden. Ace/Unret. keep only
     // spin & direction (of the serve); a double fault hides them all.
     var rally = !f.serveOutcome;
     var serveIn = isServeIn(f.serveOutcome);
     var isErr = isErrorType(f.resultType);
     if (rally) {
-      h += row(4, 'Result · who hit it', '<div class="g g5">' +
-        btn('rp', 1, names[1], f.resultPlayer === 1, 'seg') +
-        btn('rp', 2, names[2], f.resultPlayer === 2, 'seg') +
+      var RCLS = { Winner: 'c-w', FE: 'c-fe', UFE: 'c-ufe' };
+      h += row('Result', 'who hit it', '<div class="g g5">' +
+        btn('rp', 1, names[1], f.resultPlayer === 1, 'seg c-p1') +
+        btn('rp', 2, names[2], f.resultPlayer === 2, 'seg c-p2') +
         RESULT_TYPES.map(function (x) {
           var on = f.resultType === x;
           var tag = on && x !== 'Winner' ? '<small>' + abbr(f.errorType) + '</small>' : '';
-          return btn('rt', x, x + tag, on);
-        }).join('') + '</div>');
+          return btn('rt', x, x + tag, on, RCLS[x]);
+        }).join('') + '</div>', '', 'g-result');
     }
 
     // Error location (on demand, for FE/UFE)
     if (rally && isErr && f.errorOpen) {
-      h += row('↳', f.resultType + ' — where?', '<div class="g g4">' +
+      h += row('↳ ' + f.resultType, 'where?', '<div class="g g4">' +
         FAULT_TYPES.map(function (x) { return btn('etype', x, x, f.errorType === x); }).join('') +
         btn('eskip', '', 'Skip', false) + '</div>', 'frow');
     }
 
     OPTION_ROWS.forEach(function (def, i) {
-      var key = def[0], label = def[1], opts = def[2], cls = '';
+      var key = def[0], label = def[1], opts = def[2], cls = '', hint = '';
       if (serveIn) {
         if (key !== 'spin' && key !== 'direction') return;
-        label = 'Serve ' + label.toLowerCase();
+        hint = 'serve';
         if (key === 'direction') opts = SERVE_DIRECTIONS;
       } else if (!rally) {
         return;
       } else if (key === 'spin' && f.shot === 'Overhead') {
         if (!stale.spin) return;
-        label = 'Spin — not used for overheads'; cls = 'stale';
+        hint = 'not used for overheads'; cls = 'stale';
       } else if (key === 'spin' && f.shot === 'Volley') {
-        if (stale.spin) { label = 'Spin — Topspin not used for volleys'; cls = 'stale'; }
+        if (stale.spin) { hint = 'Topspin not used for volleys'; cls = 'stale'; }
         else opts = opts.filter(function (o) { return o[0] !== 'Topspin'; });
       } else if (key === 'depth' && isErr) {
         if (!stale.depth) return;
-        label = 'Depth — not used for errors'; cls = 'stale';
+        hint = 'not used for errors'; cls = 'stale';
       } else if (key === 'direction' && isErr) {
-        label = 'Direction (aimed)';
+        hint = 'aimed';
       }
       var grid = opts.length === 5 ? 'g5' : opts.length === 2 ? 'g2' : 'g3';
-      h += row(5 + i, label, '<div class="g ' + grid + '">' +
-        opts.map(function (o) { return btn('opt:' + key, o[0], o[1], f[key] === o[0]); }).join('') + '</div>', cls);
+      h += row(label, hint, '<div class="g ' + grid + '">' +
+        opts.map(function (o) { return btn('opt:' + key, o[0], o[1], f[key] === o[0]); }).join('') + '</div>', cls, 'g-' + (key === 'direction' ? 'dir' : key));
     });
 
     $('rows').innerHTML = h;
@@ -1777,9 +1803,27 @@ details.tbl .stat{margin-top:6px}
         'Tiebreaks are not service games. Score after each game, ' + n1 + ' first.');
     }
 
-    // Summary: double donut
-    tab.ov += chartCard('Summary', sub('How points were won') + donutChart(s, nm) +
-      legend([[sw('b'), 'Winners'], [sw('l'), 'Opponent FE'], [sw('d'), 'Opponent UFE']]),
+    // Summary: double donut, with a toggle to each player's own winners / FE / UFE
+    function ownDonuts() {
+      return simplePair(nm, function (p) {
+        var q = s[p], tot = q.winners + q.fe + q.ufe;
+        function tip(label, n) { return nm[p] + ': ' + n + ' ' + label + ' (' + pct(n, tot) + '% of ' + tot + ' counted points)'; }
+        return {
+          big: tot, small: 'points',
+          segs: [
+            { v: q.winners, col: PCOL[p].b, name: 'Winners', tip: tip('winners', q.winners) },
+            { v: q.fe, col: PCOL[p].l, name: 'Forced', tip: tip('forced errors', q.fe) },
+            { v: q.ufe, col: PCOL[p].d, name: 'Unforced', tip: tip('unforced errors', q.ufe) }]
+        };
+      });
+    }
+    var sumToggle = '<div class="vtog" role="group"><button type="button" class="on" data-view="won">Points won</button>' +
+      '<button type="button" data-view="own">Per player</button></div>';
+    tab.ov += chartCard('Summary', '<div class="vwrap"><div class="vhead">' + sub('How points were won') + sumToggle + '</div>' +
+      '<div class="vpane" data-vpane="won">' + donutChart(s, nm) +
+      legend([[sw('b'), 'Winners'], [sw('l'), 'Opponent FE'], [sw('d'), 'Opponent UFE']]) + '</div>' +
+      '<div class="vpane hidden" data-vpane="own">' + ownDonuts() +
+      legend([[sw('b'), 'Winners'], [sw('l'), 'Forced errors'], [sw('d'), 'Unforced errors']]) + '</div></div>',
       table(
         tr('Points won', s[1].won, s[2].won, 1, 'lead') +
         tr('Winners', s[1].winners, s[2].winners, 1, 'lead',
@@ -2161,6 +2205,13 @@ details.tbl .stat{margin-top:6px}
     $('anaBody').addEventListener('click', function (e) {
       var tabEl = e.target.closest('[data-tab]');
       if (tabEl) { showTab(tabEl.dataset.tab); return; }
+      var vb = e.target.closest('[data-view]');
+      if (vb) {
+        var wrap = vb.closest('.vwrap');
+        wrap.querySelectorAll('[data-view]').forEach(function (b) { b.classList.toggle('on', b === vb); });
+        wrap.querySelectorAll('[data-vpane]').forEach(function (p) { p.classList.toggle('hidden', p.dataset.vpane !== vb.dataset.view); });
+        return;
+      }
       var tipEl = e.target.closest('[data-tip]');
       if (tipEl) { showTip(tipEl); return; }
       var t = e.target.closest('[data-fix]');
